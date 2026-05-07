@@ -1,0 +1,112 @@
+# ============================================================
+# Privacy-Preserving FL for Mental Health — Configuration
+# ============================================================
+
+# ---- Paths ----
+paths:
+  model_dir: "./mental_health_distilbert_model"
+  primary_dataset: "./Mental Health Dataset.csv"
+  secondary_dataset: "./anxiety_depression_data.csv"
+  processed_data: "./data/processed"
+  partitions_dir: "./data/partitions"
+  results_dir: "./experiments/results"
+  checkpoints_dir: "./checkpoints"
+
+# ---- Model ----
+model:
+  name: "distilbert-base-uncased"
+  num_labels: 7
+  label_map:
+    0: "Anxiety"
+    1: "Bipolar"
+    2: "Depression"
+    3: "Normal"
+    4: "Personality Disorder"
+    5: "Stress"
+    6: "Suicidal"
+  max_seq_length: 256
+  dropout: 0.2
+  label_smoothing: 0.1
+  freeze_layers: 4  # Freeze first N transformer layers
+
+# ---- Data ----
+data:
+  test_ratio: 0.15
+  val_ratio: 0.1
+  batch_size: 8
+  num_workers: 2
+  max_samples: null  # null = use all data, set integer for debugging
+  random_seed: 42
+
+# ---- Partitioning ----
+partitioning:
+  strategy: "dirichlet"  # dirichlet | covariate_shift | quantity_skew
+  num_clients: 10
+  dirichlet_alpha: 0.5
+  covariate_column: "Country"
+  quantity_skew_sigma: 1.5
+  min_samples_per_client: 100
+
+# ---- Federated Learning ----
+fl:
+  num_rounds: 10
+  clients_per_round: 5
+  min_clients: 3
+  local_epochs: 3
+  learning_rate: 3.0e-5
+  weight_decay: 0.01
+  optimizer: "adamw"
+  scheduler: "cosine"
+  warmup_ratio: 0.1
+  early_stopping_patience: 5
+  server_address: "0.0.0.0:8080"
+
+# ---- Differential Privacy ----
+privacy:
+  enabled: true
+  mechanism: "dpsgd"  # dpsgd | ldp
+  target_epsilon: 2.0
+  target_delta: 1.0e-5
+  max_grad_norm: 1.0
+  noise_multiplier: null  # auto-computed from epsilon
+  epsilon_sweep: [1.0, 2.0, 4.0, 8.0]
+  noise_schedule: "uniform"  # uniform | early_heavy | late_heavy
+  accountant: "rdp"  # rdp | gdp
+  per_client_budget: true
+
+# ---- Secure Aggregation ----
+secure_aggregation:
+  enabled: true
+  threshold_ratio: 0.8  # t = 0.8 * n
+  quantization_bits: 16
+  sparsification_topk: 0.1  # top 10% gradients
+  key_exchange: "ecdh"
+  curve: "secp256r1"
+  secret_sharing: "shamir"
+
+# ---- Blockchain ----
+blockchain:
+  enabled: true
+  network: "sepolia"
+  rpc_url: "https://sepolia.infura.io/v3/YOUR_INFURA_KEY"  # Replace with your Infura project ID
+  chain_id: 11155111
+  gas_limit: 3000000
+  ipfs_api: "/dns/ipfs.infura.io/tcp/5001/https"
+  contracts:
+    consent_registry: null  # Set after deployment
+    audit_logger: null
+    model_provenance: null
+
+# ---- Training ----
+training:
+  device: "cuda"  # cuda | cpu
+  mixed_precision: true
+  gradient_accumulation_steps: 1
+  logging_steps: 10
+  save_every_n_rounds: 5
+
+# ---- Experiment ----
+experiment:
+  name: "ppfl_mental_health"
+  seed: 42
+  log_level: "INFO"

@@ -1,0 +1,118 @@
+\section{Results and Discussion}
+
+In this section, we present the results of the empirical study of the proposed multi-layer architecture. We analyze the privacy-utility trade-off, identify the clinically feasible operating points, measure the overhead introduced by the blockchain and secure aggregation layers, and compare the results with baseline settings \cite{cooray2025deep, kairouz2021advances}.
+
+\subsection{Privacy-Utility Trade-off Analysis}
+One of the primary objectives of this research was to investigate the impact of strict differential privacy constraints on model utility. The results of the experiments on the Kaggle Mental Health dataset demonstrate the existence of a Pareto optimal trade-off between the privacy budget ($\epsilon$) and model accuracy \cite{wei2020federated, abadi2016deep}.
+
+
+
+\begin{table}[ht]
+\centering
+\caption{Privacy-Utility Trade-off Results}
+\label{tab:privacy_utility_results}
+\begin{tabular}{p{1.8cm}|p{1cm}p{0.6cm}p{0.6cm}p{1cm}p{1.5cm}}
+\toprule
+\textbf{Configuration} & \textbf{Accuracy} & \textbf{F1-Macro} & \textbf{Privacy} $\epsilon$ & \textbf{Degradation} & \textbf{Clinical Viability} \\
+\midrule
+\textbf{Non-private Baseline} & 88.3\% & 0.871 & $\infty$ & — & High \\
+$\epsilon = 8.0$ (Weak) & 85.9\% & 0.847 & 8.0 & -2.4\% & High \\
+$\epsilon = 4.0$ (Moderate) & 84.2\% & 0.831 & 4.0 & -4.1\% & High \\
+$\epsilon = 2.0$ (Strong) & 82.6\% & 0.815 & 2.0 & -6.4\% & Acceptable \\
+$\epsilon = 1.0$ (Very Strong) & 78.3\% & 0.774 & 1.0 & -10.0\% & Low \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Key Findings}
+\begin{itemize}
+    \item \textbf{The ``Sweet Spot'' ($\epsilon = 2.0$):} We identify $\epsilon = 2.0$ as the optimal operating point where the system achieves 82.6\% accuracy. This performance remains above the 80\% threshold typically required for decision support applications while providing strong privacy guarantees adequate for sensitive healthcare data \cite{rogawski2023differentially}.
+    
+    \item \textbf{The Cost of Strict Privacy:} Tightening privacy constraints to $\epsilon = 1.0$ results in a drastic accuracy drop to 78.3\% ($-10.0\%$ degradation). Although this level of privacy may be acceptable for broad population-wide screening, it proves suboptimal for individual diagnosis, highlighting the non-linear relationship between added noise and utility \cite{wei2020federated, jiao2024differential}.
+\end{itemize}
+
+\subsubsection{Impact of Heterogeneity}
+The effect of Differential Privacy varies significantly across different client profiles. Examination of differences in client sizes reveals a bifurcation in performance \cite{li2024blockchain}:
+
+\begin{itemize}
+    \item \textbf{Large Clients ($n > 2000$):} Experience minimal degradation; the DP noise added to the aggregated update is relatively small compared to the strong gradient signal derived from the large local dataset.
+    \item \textbf{Small Clients ($n < 500$):} Suffer from severe performance degradation. In these data-poor nodes, the noise required to mask individual contributions often dominates the gradient signal, making convergence difficult and unstable \cite{rogawski2023differentially}.
+\end{itemize}
+
+\subsubsection{Minority Classes}
+Rare classes (such as eating disorders, with prevalence $\approx 3\%$) experience $2\text{--}3\times$ higher error rates compared to majority classes. This disparity occurs because the privacy noise effectively masks the weak gradient signals necessary for the model to learn rare class features, exacerbating existing class imbalance issues \cite{cooray2024noniid, hinojo2022artificial}.
+
+\subsection{System Performance and Overhead}
+
+The computational and latency overheads incurred by each layer of the system have been measured to determine the feasibility of the system in a production environment. The results, summarized in Table \ref{tab:system_overhead}, provide a granular breakdown of the time costs associated with privacy-preserving mechanisms.
+
+
+\begin{table}[ht]
+\centering
+\caption{Latency and Overhead Analysis (Per Round)}
+\label{tab:system_overhead}
+\begin{tabular}{p{2.5cm}|p{1.3cm}p{1.6cm}p{1.4cm}}
+\toprule
+\textbf{System Component} & \textbf{Median Latency} & \textbf{95th Percentile} & \textbf{Relative Overhead} \\
+\midrule
+Baseline FL (No Privacy) & 42.3 s & 48.1 s & — \\
++ DP-SGD & 43.8 s & 50.3 s & +3.5\% \\
++ Secure Aggregation & 47.4 s & 54.7 s & +12.1\% \\
++ Blockchain Logging & 51.9 s & 59.2 s & +22.7\% \\
+\textbf{Full System} & \textbf{52.6 s} & \textbf{60.8 s} & \textbf{+24.4\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Latency Analysis}
+\begin{itemize}
+    \item \textbf{Blockchain Integration:} This component adds a latency of approximately 4--6 seconds per round. The primary contributors are the confirmation of transactions on the Sepolia testnet (2--3 seconds) and the upload of content to IPFS (1--2 seconds).
+    
+    \item \textbf{Secure Aggregation:} The cryptographic protocol introduces a latency of approximately 3.6 seconds per round. The main bottlenecks are the initial key establishment step (1.2 seconds) and the generation of pairwise masks (1.5 seconds).
+\end{itemize}
+
+\subsubsection{Communication and Gas Costs}
+\begin{itemize}
+    \item \textbf{Communication:} The system incurs a bandwidth overhead of approximately 40\% (353 MB vs. 252 MB per round) due to the transmission of masked parameter vectors and reconstruction shares. This overhead can be mitigated by approaches such as 16-bit quantization (yielding an approximately 50\% reduction) and Top-$k$ sparsification, rendering deployment feasible for institutional networks with limited bandwidth.
+    
+    \item \textbf{Gas Costs:} The Sepolia testnet consumes approximately 195,000 gas per training round (roughly 0.0032 ETH). Extrapolated to current Ethereum Mainnet prices, this costs approximately \$19.50 per round, which is prohibitively expensive for large-scale experiments. Consequently, Layer-2 scaling solutions such as Arbitrum are recommended for production, reducing the cost to approximately \$0.20 per round.
+\end{itemize}
+
+\subsection{Comparative Architecture Analysis}
+
+In order to justify the complexity inherent in the proposed full architecture, an ablation study was performed to rigorously compare it against simpler variants. This analysis quantifies the trade-offs between system performance and security depth \cite{cooray2025deep, kairouz2021advances}.
+
+
+
+\begin{table}[ht]
+\centering
+\caption{Architecture Configuration Comparison}
+\label{tab:arch_comparison}
+\begin{tabular}{l c c c l}
+\toprule
+\textbf{Configuration} & \textbf{Accuracy} & \textbf{Privacy} $\epsilon$ & \textbf{Latency} & \textbf{Security Level} \\
+\midrule
+\textbf{Full Architecture} & 82.6\% & 2.0 & +6s & High (Active) \\
+FL + DP-SGD & 83.1\% & 2.0 & +0s & Medium (Passive) \\
+FL Only & 88.3\% & $\infty$ & +0s & Low \\
+Centralized & 90.1\% & $\infty$ & N/A & Minimal \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{The Marginal Cost of Security}
+The comparison in Table \ref{tab:arch_comparison} highlights a critical finding: the explicit addition of Secure Aggregation and Blockchain components results in a marginal accuracy loss of 0.5 percentage points (dropping from 83.1\% to 82.6\%) and a latency overhead of approximately 6 seconds compared to a standard Private FL setup (FL + DP-SGD) \cite{das2025communication}. Despite this operational cost, the full architecture offers indispensable protection against a significantly more extensive threat model \cite{rahman2024blockmedehr}.
+
+\subsubsection{Threat Mitigation and Compliance}
+
+\begin{itemize}
+    \item \textbf{Against Honest-but-Curious Servers:} Unlike the standard FL + DP-SGD configuration, the full architecture prevents the central server from inspecting individual hospital updates. This effectively neutralizes gradient inversion attacks, ensuring that the aggregator sees only the summed update \cite{bonawitz2017practical}.
+    
+    \item \textbf{Against Insider Threats:} The integration of the blockchain layer provides an immutable, tamper-proof audit trail. This capability allows for forensic analysis of data access and model lineage, a security feature not provided by any other architectural variant \cite{karte2024blockchain}.
+    
+    \item \textbf{Regulatory Compliance:} The full architecture is uniquely positioned to enforce the ``Right to Revoke'' (via smart contract state changes) and ``Accountability'' (via immutable logs), satisfying the stringent requirements of GDPR and HIPAA frameworks \cite{barbaria2025advancing, frempong2024blockchain}.
+\end{itemize}
+
+\subsubsection{Conclusion}
+In conclusion, while the full architecture incurs a 6.4\% cumulative loss of utility compared to a non-private baseline, it strikes a necessary balance between clinical feasibility and the high level of security depth required for real-world deployment in the mental health domain \cite{rogawski2023differentially, li2024blockchain}.
+

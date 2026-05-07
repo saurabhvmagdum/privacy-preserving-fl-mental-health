@@ -1,0 +1,100 @@
+# ============================================================
+# Environment & Secrets
+# ============================================================
+.env
+!.env.example
+
+# ============================================================
+# Python
+# ============================================================
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+*.egg
+.eggs/
+*.so
+*.whl
+
+# ============================================================
+# Node.js / npm
+# ============================================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+yarn.lock
+
+# ============================================================
+# Hardhat / Solidity Build Artifacts
+# ============================================================
+cache/
+artifacts/build-info/
+artifacts/*.json
+artifacts/src/**/*.json
+artifacts/src/**/artifacts.d.ts
+typechain-types/
+
+# ============================================================
+# ML Models (large files, users can download/train)
+# ============================================================
+mental_health_distilbert_model/
+model/*.onnx
+model/*.safetensors
+model/*.bin
+*.pt
+*.pth
+checkpoints/
+experiments/results/checkpoints/
+results/checkpoints/
+
+# ============================================================
+# IDE & Editor Files
+# ============================================================
+.vscode/
+*.code-workspace
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ============================================================
+# Logs & Temporary Files
+# ============================================================
+*.log
+*.tmp
+*.temp
+.ipynb_checkpoints/
+
+# ============================================================
+# OS Files
+# ============================================================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ============================================================
+# Virtual Environments
+# ============================================================
+venv/
+.venv/
+env/
+.env/
+virtualenv/
+
+# ============================================================
+# Jupyter Notebook Checkpoints
+# ============================================================
+.ipynb_checkpoints/
+
+# ============================================================
+# Experiment Artifacts (keep results, exclude checkpoints)
+# ============================================================
+experiments/results/checkpoints/
+results/checkpoints/

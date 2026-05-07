@@ -1,0 +1,110 @@
+%% ======================================================================
+%% CLARIFYING CHANGES (March 2026 Revision)
+%% -----------------------------------------------------------------------
+%% 1. The introduction now clarifies that full-scale DP and full-
+%%    architecture experiments are planned but not yet completed;
+%%    current DP results are small-scale validation runs.
+%% 2. Training hyperparameters subsection now distinguishes current
+%%    (3 rounds, validation-stage) from planned (10 rounds, full-scale).
+%% 3. Ablation study description notes that the full architecture has
+%%    been partially evaluated (individual components validated) with
+%%    end-to-end experiments pending.
+%% ======================================================================
+
+\section{Experimental Setup and Evaluation Methodology}
+
+To demonstrate the efficacy of the proposed privacy-preserving architecture, we develop a comprehensive experimental setup that investigates three aspects: privacy-utility trade-offs, scalability analysis, and architectural ablation study. At the current stage, the centralized and federated learning baselines have been fully evaluated on the complete dataset, while the differential privacy experiments have been conducted as small-scale validation runs to verify pipeline correctness. Full-scale DP experiments and end-to-end evaluation of the complete architecture (FL + DP + Secure Aggregation + Blockchain) are planned as future work. This section describes the hyperparameter settings, ablation studies, and statistical analysis frameworks used for rigorous evaluation.
+
+\subsection{Experimental Configurations}
+
+\subsubsection{Model and Data Partitioning}
+Simulations are performed on a population of $K = 10$ clients to simulate a cross-silo federated environment. The primary dataset (Kaggle Mental Health, approximately 292{,}000 samples) and the auxiliary dataset (Anxiety/Depression Factors) introduced in Section~5.1 are utilized. The base model is DistilBERT-base-uncased (66M parameters) configured for 7-class classification (Anxiety, Bipolar, Depression, Normal, Personality Disorder, Stress, Suicidal) with a maximum sequence length of 256 tokens, dropout rate of 0.2, and label smoothing of 0.1 \cite{sanh2019distilbert, cooray2025deep}.
+
+To simulate real-world disparities among institutions, data are partitioned using a Dirichlet distribution with concentration parameter $\alpha = 0.5$, creating heterogeneous label distributions across clients. This setup simulates clinics with varying disease prevalence rates \cite{zhu2021federated, cooray2024noniid}. Data are split locally at each client into 75\% training, 10\% validation, and 15\% testing splits, with feature vectors normalized using per-client z-score standardization to maintain local distributional characteristics. A minimum of 100 samples per client is enforced to ensure every participant has sufficient data for meaningful local training \cite{li2024blockchain, kairouz2021advances}.
+
+\subsubsection{Training Hyperparameters}
+The global model is trained for $R$ communication rounds. The current validation-stage experiments use $R = 3$ rounds; full-scale evaluation will extend this to $R = 10$ rounds to allow more thorough convergence analysis. A client sampling proportion of $C = 0.5$ (5 clients per round) is used. Local training is performed for $E = 3$ epochs with a batch size of $B = 8$, using the AdamW optimizer (learning rate $\eta = 3 \times 10^{-5}$, weight decay $\lambda = 0.01$) with a cosine learning rate scheduler and 10\% warmup ratio \cite{reddi2020adaptive}. To prevent overfitting on smaller clients, early stopping with a patience of 5 rounds is used based on the validation F1-score. The first 4 transformer layers of DistilBERT are frozen to reduce the number of trainable parameters, thereby improving the signal-to-noise ratio under differential privacy constraints.
+
+\subsubsection{Privacy and Security Parameters}
+Differential Privacy is implemented using the Opacus library's DP-SGD mechanism with a fixed cryptographic risk bound of $\delta = 10^{-5}$. A range of privacy budgets $\epsilon \in \{1.0, 4.0, 8.0\}$ is explored to study the privacy-utility trade-off \cite{rogawski2023differentially}. At the current stage, the DP-SGD pipeline has been validated through small-scale experiments ($n = 1{,}000$ samples, single seed); full-scale DP experiments on the complete dataset with multiple seeds are planned. The noise multiplier $\sigma$ is computed automatically by Opacus and scales inversely with $\epsilon$: $\sigma = 4.10$ for $\epsilon = 1.0$, $\sigma = 2.34$ for $\epsilon = 2.0$, and $\sigma = 0.95$ for $\epsilon = 8.0$. Per-sample gradient clipping with a maximum norm of $C = 1.0$ is applied, and the privacy budget is tracked using the R\'{e}nyi Differential Privacy (RDP) accountant ($\alpha \in [2, 64]$) \cite{abadi2016deep, mohammadi2025differential}.
+
+For Secure Aggregation, the dropout tolerance threshold is set to $t = 0.8n$ (i.e., 8 clients), providing robustness against a 20\% failure rate. The protocol employs 16-bit quantization and top-$k$ ($k = 10\%$) gradient sparsification to reduce communication overhead. Key exchange is performed via Elliptic Curve Diffie--Hellman (ECDH) on the secp256r1 curve, with Shamir Secret Sharing used for share distribution \cite{bonawitz2017practical}.
+
+Blockchain-based governance is deployed on the Ethereum Sepolia testnet (chain ID 11155111) with three smart contracts: a consent registry, an audit logger, and a model provenance tracker. Content-addressed storage is provided by IPFS for off-chain model checkpoint archival \cite{karte2024blockchain, rahman2024blockmedehr}.
+
+\subsection{Ablation Study Design}
+
+To conduct a fair comparison of the marginal contribution of each architectural layer, four distinct experimental settings are considered. This ablation study allows the cost---measured in terms of accuracy, latency, and system complexity---of each privacy solution to be isolated and quantified \cite{cooray2025deep, kairouz2021advances}.
+
+Table~\ref{tab:ablation_settings} details the specific configurations evaluated:
+
+\begin{table}[h]
+\centering
+\caption{Architectural Ablation Settings}
+\label{tab:ablation_settings}
+\small
+\begin{tabular}{p{1.8cm}|p{1.3cm}p{0.6cm}p{1.4cm}p{1.5cm}}
+\textbf{Configuration} & \textbf{Federated Learning} & \textbf{DP-SGD} & \textbf{Secure Aggregation} & \textbf{Blockchain Logging} \\
+\midrule
+\textbf{Proposed  Architecture} & \checkmark & \checkmark & \checkmark & \checkmark \\
+\textbf{FL + DP-SGD} & \checkmark & \checkmark & \times & \times \\
+\textbf{FL Baseline} & \checkmark & \times & \times & \times \\
+\textbf{Centralized (Upper Bound)} & \times & \times & \times & \times \\
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+    \item \textbf{Proposed Architecture:} The fully integrated system incorporating all security and governance layers, including DP-SGD, Secure Aggregation, and blockchain-based audit logging. At the current stage, each component has been individually validated; end-to-end evaluation of the fully integrated system is planned as part of the full-scale experiments.
+    \item \textbf{FL + DP-SGD:} Evaluates the impact of differential privacy noise on the federated learning process without the overhead of cryptographic aggregation or blockchain consensus. Current results are from small-scale validation runs; full-scale experiments are planned.
+    \item \textbf{FL Baseline:} Standard FedAvg without additional privacy or security mechanisms, serving as the baseline for distributed performance. This configuration has been fully evaluated on the complete dataset \cite{mcmahan2017communication}.
+    \item \textbf{Centralized (Upper Bound):} All data is pooled centrally, representing the maximum achievable utility without privacy constraints or data distribution. This configuration has been fully evaluated on the complete dataset.
+\end{itemize}
+
+\subsection{Evaluation Metrics}
+
+The performance of the system is evaluated using a multi-objective approach that considers utility, efficiency, and robustness, ensuring a holistic assessment of the trade-offs involved \cite{li2024blockchain}.
+
+\subsubsection{Primary Metrics}
+\begin{itemize}
+    \item \textbf{Model Utility:} Evaluated via Overall Accuracy and \textbf{Macro F1-score}. The Macro F1-score is computed using \texttt{sklearn.metrics.f1\_score} with \texttt{average="macro"}, ensuring equal weighting across all seven mental health classes. This metric is essential for handling the significant class imbalance (e.g., Depression vs.\ Other) inherent in mental health datasets \cite{basit2024deep}.
+    \item \textbf{Privacy Cost:} The total privacy budget expenditure $(\epsilon, \delta)$ is tracked per round and verified using the R\'{e}nyi Differential Privacy (RDP) accountant provided by Opacus \cite{abadi2016deep, mohammadi2025differential}.
+    \item \textbf{Communication Overhead:} Measured as the total bytes transferred per round (uplink + downlink), critical for assessing feasibility on bandwidth-constrained hospital networks \cite{kairouz2021advances}.
+\end{itemize}
+
+\subsubsection{Secondary Metrics}
+\begin{itemize}
+    \item \textbf{Convergence Speed:} Defined as the number of communication rounds required to reach 95\% of the maximum achievable accuracy \cite{wang2020convergence}.
+    \item \textbf{System Latency:} The end-to-end wall clock time per round, inclusive of local training, secure aggregation protocols, and blockchain confirmation delays.
+    \item \textbf{Economic Cost:} Gas usage (denominated in ETH) for smart contract interactions, providing a financial estimate for blockchain governance \cite{karte2024blockchain}.
+    \item \textbf{Robustness:} Quantified by accuracy loss under controlled client dropout experiments (e.g., 20\% client failure rate) \cite{bonawitz2017practical}.
+\end{itemize}
+
+\subsection{Statistical Analysis Plan}
+
+We follow a nuanced statistical approach to analyze the experimental outcomes, moving beyond mere average comparisons to rigorously quantify the interactions between privacy, utility, and system costs.
+
+\subsubsection{Privacy-Utility Modeling}
+We model the impact of privacy guarantees on model accuracy by fitting a power-law curve to the empirical results. This functional form is chosen to capture the diminishing returns of privacy relaxation:
+
+$$ Acc(\epsilon) = a - b \cdot \epsilon^{-c} $$
+
+This formulation enables us to analytically calculate the ``cost of privacy'' for mental health data. Furthermore, we define the \textbf{Privacy Budget Efficiency} ($\eta$) to identify inflection points where the marginal gain in utility no longer justifies the loss in privacy:
+
+$$ \eta = \frac{\Delta Acc}{\Delta \epsilon} $$
+
+
+
+\subsubsection{System Overhead Regression}
+To facilitate resource planning for deployment, gas prices and computational overhead are predicted using a linear regression model. This allows us to estimate the economic scaling factor of the blockchain layer:
+
+$$ Cost(clients, events) = \beta_0 + \beta_1 \cdot n + \beta_2 \cdot m $$
+
+where $n$ represents the number of participating clients and $m$ denotes the frequency of logging events.
+
+\subsubsection{Significance Testing}
+We evaluate the statistical validity of our comparisons (e.g., FL vs.\ FL+DP) using paired t-tests with a significance level of $p < 0.05$. Multi-seed experiments (seeds 42, 123, 456) are conducted for each configuration to provide statistical reliability. To ensure that statistically significant results translate to practical relevance in a clinical setting, we utilize \textbf{Cohen's d} to measure effect size.
+
+\subsubsection{Pareto Optimization}
+Finally, we apply multi-objective optimization to identify the \textbf{Pareto-optimal frontier} of operation. These are the configuration points where improving one dimension (e.g., accuracy) necessitates a degradation in another (e.g., privacy or cost), providing a decision-support tool for real-world deployment strategies.
+
+\input{Results and Discussion}

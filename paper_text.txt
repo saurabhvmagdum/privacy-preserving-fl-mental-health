@@ -1,0 +1,2077 @@
+Privacy-Preserving Federated Learning for Mental
+Health Recommendations:
+Integrating Differential Privacy, Blockchain
+Governance, and Personalization for Engineering
+Students
+Author Name
+M.Tech Dissertation
+Department of Computer Science and Engineering
+Indian Institute of Technology / University
+Abstract—Mental health data are a very sensitive type of
+personal data, which are protected by strict regulations in
+HIPAA, GDPR, and other frameworks for AI governance. The
+traditional centralized machine learning approach requires the
+aggregation of such data, which poses significant risks of data
+breaches, unauthorized access, and algorithmic discrimination.
+To tackle these issues, this paper proposes a holistic privacy-
+preserving framework consisting of four orthogonal technical
+components: (1) Federated Learning (FL) with a DistilBERT
+baseline managed via the Flower framework; (2) client-level
+Differential Privacy with DP-SGD and formal R´enyi privacy
+accounting; (3) cryptographic secure aggregation via Shamir’s
+secret sharing; and (4) Ethereum smart contracts for verifiable
+consent management and immutable audit logging. The system
+is validated by simulating real-world clinical heterogeneity along
+demographic and geographic axes, using strict non-IID partition-
+ing schemes via Dirichlet distributions (α = 0.5).
+The system is validated through experiments conducted on two
+orthogonal datasets , the Kaggle Mental Health Dataset (roughly
+300,000 samples) and the Anxiety and Depression Mental Health
+Factors dataset (1,200 samples),to validate the practical viability
+of the holistic approach. The results show a manageable privacy-
+utility trade-off, where the model accuracy drops from a baseline
+of 88.3% (no privacy) to 78.3% with strong privacy guarantees
+(ε = 1.0), but a moderate privacy budget (ε = 2.0) recovers
+performance to 82.6% with preserved clinical utility. Moreover,
+the blockchain layer imposes negligible overhead, adding only 4-
+6 seconds of latency per round and incurring a gas cost of 0.0032
+ETH on the Sepolia testnet. Secure aggregation incurs roughly
+40% additional communication overhead but provides critical
+protection against honest-but-curious servers. This work provides
+a complete, open-source infrastructure for privacy-preserving
+collaborative mental health research.
+Index
+Terms—federated
+learning,
+differential
+privacy,
+blockchain governance, mental health, personalization, GDPR
+compliance, data minimization
+I. INTRODUCTION
+The current state of the global mental health crisis represents
+a significant public health issue of contemporary interest.
+The World Health Organization suggests that about one bil-
+lion people worldwide suffer from mental health issues [1].
+However, a significant number of affected people remain
+untreated due to systemic issues, including the significant
+social stigma associated with psychiatric disorders and a lack
+of trust in clinical data systems [2]. In contrast to physical
+health records, mental health records represent a particularly
+sensitive area; any unauthorized disclosure would pose long-
+term risks, including job discrimination, insurance exclusion,
+and severe psychological distress.
+The increasing role of machine learning architectures in
+healthcare diagnostics and monitoring has brought the rela-
+tionship between data utility and patient privacy to a critical
+point [3]. For effective predictive models, particularly for
+contemporary large language models and transformers, large,
+diverse, and representative datasets are necessary [4]. How-
+ever, the conventional centralized approach to data collection is
+inherently incompatible with the legal and ethical requirements
+for protecting mental health information [5].
+A. The Regulatory and Security Landscape
+The regulatory landscape surrounding health data has be-
+come more stringent due to growing privacy concerns. In
+the US, the Health Insurance Portability and Accountability
+Act (HIPAA) mandates strict guidelines for the protection of
+protected health information (PHI). In Europe, the General
+Data Protection Regulation (GDPR) classifies biometric and
+health data as ”special category data,” requiring express con-
+sent and carrying severe fines for non-compliance, potentially
+up to 4% of the annual global revenue of the offending party
+[6], [7]. Furthermore, the upcoming EU AI Act lays down
+strict guidelines for risk management, data governance, and
+transparency for high-risk healthcare AI systems.
+The very nature of centralized ML architecture makes it
+ill-suited to this regulatory landscape. The concentration of
+sensitive patient data in a centralized location makes it a
+”honeypot” for malicious users [8]. Past events, such as the
+2015 Anthem breach and the recent 2023 MOVEit vulnerabil-
+ity, demonstrate the fallibility of centralized data repositories.
+Apart from malicious exploitation, centralized systems are also
+prone to ”function creep,” where health data collected for
+patient care is used for training AI models without proper
+patient consent [9].
+B. The Necessity of a Decentralized, Privacy-Preserving
+Paradigm
+In order to tackle the complex relationships between data
+utility, regulatory compliance, and patient trust, it is necessary
+to go beyond procedural guarantees and implement crypto-
+graphic, verifiable privacy guarantees. A sound architecture for
+mental health machine learning must fulfill four key technical
+needs:
+• Data Decentralization: Leverage Federated Learning
+(FL) to train models across institutional silos, ensuring
+that raw patient data are kept in their local data silos
+[10].
+• Privacy-Preserving Computation: Implement Differen-
+tial Privacy (DP) to provide mathematical (ϵ, δ)-bounds
+on information disclosure, making it impossible for ad-
+versaries to reconstruct patient data from model updates
+[11].
+• Verifiable Consent Management: Leverage Blockchain-
+based Smart Contracts to provide cryptographic, patient-
+controlled methods for dynamically granting, revoking,
+or updating data usage permissions [12].
+• Immutable Audit Trails: Keep tamper-evident records
+of model training participation and consent state tran-
+sitions to enable regulatory analysis without disclosing
+underlying metadata [13].
+C. Research Gaps in the Existing Literature
+Although foundational advances have been made in apply-
+ing decentralized learning to the healthcare domain, significant
+research gaps remain in integrating these technologies for
+mental health applications [14], [15]. Notable works have
+shown the feasibility of on-device model training but often
+lack formal differential privacy guarantees or blockchain-
+based governance [16]. Similarly, comprehensive benchmarks
+have assessed basic Federated Averaging (FedAvg) for mental
+health text classification but often fail to leverage Secure
+Aggregation or DP [17].
+Furthermore, existing research on differentially private
+stochastic gradient descent (DP-SGD) for transformer models
+has primarily focused on centralized model training settings
+or sample-level privacy. Cross-silo healthcare federations,
+however, require client-level privacy to safeguard the entire
+institutional population [18]. The empirical literature lacks
+a standardized framework for describing the privacy-utility
+trade-off when applying client-level DP to non-IID (Indepen-
+dent and Identically Distributed) mental health data streams
+[19].
+D. Paper Contributions
+To bridge these gaps, this paper proposes and evaluates a
+comprehensive, multi-layered privacy-preserving ML frame-
+Fig. 1. Federated Learning Workflow shows the federated learning workflow
+across client devices, the aggregation server, and blockchain. Each round
+involves local training with differential privacy, gradient encryption, server
+aggregation, blockchain auditing, and model broadcast.
+work tailored specifically for mental health data. Our primary
+contributions are fourfold:
+• Integrated Architecture:
+We introduce the first co-
+hesive system combining Federated Learning, DP-SGD,
+Secure Aggregation, and Blockchain-based smart con-
+tracts specifically engineered for mental health diagnostic
+modeling. This addresses the fragmentation observed in
+recent studies where these technologies are typically
+applied in isolation or limited combinations [7], [17].
+• Empirical Characterization: We provide the first sys-
+tematic evaluation of the privacy-utility trade-offs for
+DistilBERT utilizing client-level DP under highly non-
+IID mental health data distributions. This extends exist-
+ing non-IID analyses [19] by specifically addressing the
+unique heterogeneity found in psychiatric datasets.
+• Reproducible Framework: We supply an open-source
+implementation , integrating the Flower framework, Opa-
+cus, and Solidity smart contracts , establishing a repro-
+ducible protocol for independent verification and future
+research, responding to calls for standardized benchmarks
+in federated medical imaging and text analysis [4].
+• Practical Deployment Guidance: We identify and de-
+fine explicit operating parameters that achieve clinically
+acceptable model accuracy (≥80%) while maintaining
+mathematically rigorous privacy standards (ϵ ≤2.0),
+filling the gap in practical deployment guidelines for
+differentially private medical deep learning [11].
+TABLE I
+CORE TECHNOLOGIES AND ALGORITHMS ENABLING THE PROPOSED FRAMEWORK
+Method/Artifact
+Reference
+Core Mechanism
+Relevance to Mental Health FL
+FedAvg
+McMahan et al. (2017)
+[20]
+Iterative local SGD with server-side
+weighted averaging.
+Baseline algorithm; effective for initial deploy-
+ments but sensitive to the non-IID data distri-
+butions common in multi-site psychiatry.
+FedProx
+Li et al. (2020) [21]
+Adds a proximal term to limit local
+updates’ drift from the global model.
+Critical for handling statistical heterogeneity
+across hospitals with varying patient demo-
+graphics and recording protocols.
+SCAFFOLD
+Karimireddy
+et
+al.
+(2020) [22]
+Utilizes
+control
+variates
+to
+correct
+client-drift and variance.
+Mitigates the ”client drift” caused by highly
+imbalanced classes (e.g., rare disorders) in local
+clinical datasets.
+FedOpt
+Reddi et al. (2020) [23]
+Adaptive
+optimization
+(e.g.,
+Adam)
+adapted for federated settings.
+Essential
+for
+fine-tuning
+large
+Transformer
+models (e.g., BERT) on mental health text
+where standard SGD struggles.
+DP-SGD
+Abadi et al. (2016) [24]
+Per-sample gradient clipping and Gaus-
+sian noise injection.
+Provides
+mathematically
+rigorous
+(ϵ, δ)-
+privacy,
+preventing
+the
+reconstruction
+of
+sensitive patient utterances.
+Moments Accountant
+Abadi et al. (2016) [24]
+Advanced privacy accounting for tight
+composition of loss.
+Enables accurate tracking of the cumulative pri-
+vacy budget (ϵ) across multiple training rounds
+in a clinical trial.
+Ghost Clipping
+Bu et al. (2022) [25]
+Memory-efficient
+gradient
+clipping
+without full instantiation.
+Makes DP-SGD feasible for large language
+models on resource-constrained hospital edge
+devices.
+DistilBERT
+Sanh et al. (2019) [26]
+Knowledge distillation to reduce param-
+eter count (freezing layers).
+Reduces the noise required for DP (fewer pa-
+rameters) and lowers communication costs for
+mobile mental health apps.
+Secure Aggregation
+Bonawitz et al. (2017)
+[27]
+Cryptographic
+MPC
+protocol
+for
+privacy-preserving sums.
+Ensures the central server sees only the ag-
+gregate update, protecting individual hospital
+gradients from inspection.
+ConsentChain
+Albalwy et al. (2021)
+[28]
+Smart contracts for dynamic consent
+management.
+Allows patients to dynamically grant or revoke
+access to their mental health data with im-
+mutable on-chain verification.
+IPFS + CID
+Benet (2014) [29]
+Off-chain storage with on-chain crypto-
+graphic hashes (CID).
+Solves the scalability-verifiability trade-off by
+storing large model checkpoints off-chain while
+anchoring integrity on-chain.
+II. BACKGROUND AND RELATED WORK
+A. Federated Learning in Healthcare
+1) General Healthcare FL Algorithms and Challenges:
+Federated Learning (FL), as described by McMahan et al., is a
+method for distributed model training that avoids the need for
+a centralized raw data repository by leveraging iterative local
+training and server-side aggregation. The standard FedAvg
+algorithm involves computing weighted averages of client
+model parameters, with guaranteed convergence for IID data
+distributions, although performance degrades significantly for
+heterogeneous client data. The healthcare sector has proven to
+be a highly attractive area for FL applications, given the need
+for robust data privacy and the benefits of inter-institutional
+collaboration [30].
+The canonical FedAvg algorithm performs weighted aver-
+aging of client model updates:
+wt+1 =
+K
+X
+k=1
+nk
+n wk
+t
+where wk
+t represents client k’s local model parameters at
+round t, nk is the number of samples at client k, and n =
+P nk.
+Algorithmic improvements for general healthcare challenges
+include FedProx, which adds proximal regularization to mit-
+igate statistical heterogeneity; SCAFFOLD, which applies
+control variates for variance reduction and personalized FL
+methods that preserve both global and local model components
+[31]. The non-IID problem is particularly acute in the health-
+care sector, where patient populations vary by demographics,
+disease prevalence, imaging hardware, and clinical protocols
+[4]. Such phenomena lead to FedAvg’s slow or suboptimal
+convergence, with accuracy losses of 10% to 30% relative to
+IID benchmarks [19].
+2) Mental Health Specific Applications: Mental health ap-
+plications of federated learning have their own set of chal-
+lenges that have led to the development of specialized solu-
+tions [1], [3]. For example, recent frameworks have explored
+context-aware learning which assigns smartphone text to tem-
+poral contexts (time, location, motion, app) and aggregates
+context-specific model predictions [32]. Approaches utilizing
+fixed feature extractors (e.g., freezing BERT weights) and
+training classification heads via FL have been proposed to
+improve communication efficiency and protect against gradient
+leakage, though this often comes at the expense of adaptability
+to domain-specific language patterns [17].
+Speech-based depression classification using spectrogram
+features and neural networks has shown promise in federated
+settings [33]. Social media text analysis for suicide risk
+assessment and therapeutic response prediction is another area
+that has been explored in federated learning for mental health.
+However, a major drawback of existing mental health FL
+applications is that most datasets are author-collected and not
+publicly accessible [34]. Our research overcomes this problem
+by testing on public datasets with standardized partitioning
+protocols.
+B. Differential Privacy in Natural Language Processing
+The evolution of applying Differential Privacy (DP) to Nat-
+ural Language Processing (NLP) has progressed from simple
+lexical privacy to gradient-based privacy. In this section, we
+examine the theoretical foundation of DP-SGD in Transformer
+architectures and highlight the crucial distinction between
+sample privacy and client privacy in federated scenarios [?].
+1) DP-SGD for Transformer Architectures: Differential Pri-
+vacy, first introduced by Dwork and Roth, formally states
+that an algorithm’s output is virtually identical whether or
+not a particular individual’s data is included in the input. In
+deep learning, DP-SGD is commonly employed to achieve
+differential privacy. Based on Abadi et al., DP-SGD modifies
+the standard optimization process in three essential ways :
+• Per-sample Gradient Clipping: The L2 norm of each
+gradient is clipped to a constant value C.
+• Noise Injection: Gaussian noise with standard deviation
+proportional to σC is injected into the clipped gradients.
+• Privacy Composition: The cumulative privacy budget
+over multiple training iterations is accounted for us-
+ing sophisticated privacy accounting techniques, such as
+the Moments Accountant or R´enyi Differential Privacy
+(RDP).
+DP-SGD on Transformer models introduces specific com-
+putational and theoretical challenges. The high parameter
+counts of models such as BERT and DistilBERT increase
+the dimension dependence of the necessary noise, potentially
+impacting utility [11]. Moreover, the quadratic complexity of
+attention mechanisms and layer normalization could introduce
+implicit dependencies among a batch, potentially violating the
+independence assumptions required for strict privacy analysis.
+To mitigate these bottlenecks, new architectural optimiza-
+tions have been developed. Ghost clipping allows for memory-
+efficient computation of per-sample gradients without explic-
+itly computing each per-sample gradient, a capability now
+common in privacy libraries [35]. At the same time, train-
+ing with large batches has been demonstrated to improve
+the privacy-utility tradeoff by reducing the number of noise
+injections relative to signal accumulation.
+From an optimization perspective, benchmarks indicate that
+adaptive federated optimizers (FedOpt) are generally superior
+to standard FedAvg and FedProx for fine-tuning Transformers
+[10]. However, adaptive optimizers like AdamW can introduce
+implicit conflicts in complex loss functions under differential
+privacy constraints. To mitigate the parameter count problem,
+recent results propose freezing the lower layers, as in Dis-
+tilBERT, to reduce the number of trainable parameters (e.g.,
+from 67.0M to 21.9M). This approach results in minimal
+accuracy loss while significantly reducing the noise, providing
+a substantial privacy-utility gain for federated scenarios with
+limited resources [4], [17].
+2) Client-Level versus Sample-Level Differential Privacy:
+One of the most important design trade-offs in Federated
+Learning is the level of data protection. In traditional cen-
+tralized DP, the emphasis is on Sample-Level DP—protecting
+each individual data point. However, in cross-silo FL, it is
+often more appropriate to target Client-Level DP—protecting
+the entire dataset of each participating institution [10], [35].
+In healthcare, Sample-Level DP may not be adequate in
+federated settings as it typically assumes a trusted central
+curator who has access to raw data to aggregate and sanitize
+it. Client-Level DP, conversely, aligns with the “trust no one”
+philosophy of cross-silo federation [?]. The objective is to
+ensure that the central server or other participants cannot
+deduce information regarding a specific hospital’s patient
+population from the aggregated model updates [11].
+Our framework adopts a Client-Level DP approach. This
+is advantageous from a regulatory perspective since, in cross-
+silo collaborations, each institution (node) is a distinct legal
+entity with well-defined liability [7]. However, this approach
+introduces challenges: it necessitates adding noise to the
+aggregate update scaling with the sensitivity of the entire
+client update. This can result in smaller clients with fewer
+data points having their signal obscured by the noise required
+to protect the largest client, a particularly acute issue when
+data distributions are non-IID [4].
+C. Blockchain for Healthcare Governance
+The use of Federated Learning (FL) in sensitive domains
+requires the presence of a strong governance layer that func-
+tions in a manner decoupled from the Federated Learning
+model training infrastructure. Blockchain technology is used
+to create a root of trust that is immutable and decentral-
+ized. This approach moves important authorization logic from
+opaque server-side databases to transparent on-chain execu-
+tion, thus remedying the “trust deficit” that is present in cross-
+institutional collaborations [8].
+1) Smart Contract-Based Consent Management:
+Smart
+contracts, which are self-executing scripts that are deployed
+on a distributed ledger, offer a solution for the direct encoding
+of complex consent logic in the storage layer [36]. Unlike
+traditional role-based access control (RBAC), which is depen-
+dent on the enforcement of institutional policy, smart contracts
+ensure execution through network consensus. This allows for
+the definition of access parameters at a fine level of granularity,
+including time-bound validity, purpose restriction, and data
+type specification [6]. This approach has been validated in
+architectures such as ConsentChain, which utilizes a quartet of
+specialized smart contracts to manage identity and permissions
+[13]:
+Although useful for static datasets, mental health apps
+demand a more dynamic strategy. Therapeutic relationships
+are dynamic, and patient comfort levels with data sharing
+may change [37]. To meet this challenge, the proposed system
+includes the ConsentRegistry contract. This contract
+builds upon basic patterns to introduce three new, federated
+learning-focused strategies:
+• Time-Bounded Authorization: Consent is provided with
+an automatic block height expiration, requiring periodic
+re-authorization (e.g., every academic semester) to avoid
+“consent rot” [38].
+• Purpose-Specific Segregation: Patients can separately
+grant data access for “Model Training” (gradient compu-
+tation) versus “Inference” (support) purposes, thus pre-
+cluding unauthorized commercial use of research data
+[39].
+• Cumulative Privacy Budget Tracking: Crucially, the
+contract maintains a cumulative privacy loss (ϵ) budget
+for each patient. When the total ϵ budget consumed by
+queries is exceeded, the contract automatically denies
+additional gradient updates from the client, imposing a
+hard, cryptographic stop on information leakage [7].
+D. Audit Logging and Provenance
+Transparency is not only a moral imperative but also a legal
+requirement in the highly regulated field of healthcare AI.
+Regulatory bodies, such as those enforcing the 21st Century
+Cures Act in the United States and the General Data Protection
+Regulation (GDPR) in the European Union, are increasingly
+mandating accountability for automated decision-making sys-
+tems [?], [6]. Although organizational controls (e.g., pol-
+icy statements) are a foundational step, they are technically
+unenforceable in distributed environments. Blockchain-based
+logging offers a superior solution by providing cryptographic
+non-repudiation, ensuring that once an event is logged, the
+participating party cannot later deny the occurrence of the
+event [8].
+1) Mental Health Logging Foundations:
+Our solution
+builds upon established frameworks for the secure manage-
+ment of mental health data, such as those proposed by Chen
+et al. and Rahman et al., which utilize layered architectures to
+secure sensitive psychiatric records [13]:
+• Data Collection: Secure data ingestion of patient values.
+• Encryption & Evidence Storage: Cryptographic wrap-
+ping of sensitive payloads.
+• Access Control: Role-based permissioning managed via
+smart contracts.
+• Audit Logging: Full auditing of upload, query, autho-
+rization, and revocation events.
+This architecture demonstrates that logging can be an effec-
+tive mechanism to secure against malicious internal parties by
+providing a permanent and searchable record of data access
+[7].
+2) The Scalability Challenge: On-Chain vs. Off-Chain:
+A major hurdle in applying these frameworks to Federated
+Learning is the scalability-verifiability trade-off. The training
+process in FL involves the creation of high-frequency meta-
+data, including gradients, hyperparameters, and connection
+logs . The storage of such a large volume of data directly on
+a Layer-1 blockchain (such as Ethereum) is computationally
+impractical due to high gas costs and increased latency, which
+can bottleneck the synchronization of the global model [40].
+3) Hybrid Architecture: To overcome these limitations, we
+adopt a Hybrid Storage Solution that decouples storage from
+verification [13], [30]:
+• Off-Chain Storage (IPFS): The entire training artifact,
+including model weight checkpoints, extensive training
+data, and hyperparameter settings, is stored on the Inter-
+Planetary File System (IPFS). This peer-to-peer storage
+system manages the heavy storage overhead efficiently.
+• On-Chain Verification (Smart Contract): Only the
+Content Identifier (CID), a cryptographic hash of the
+file stored on IPFS, is recorded on the blockchain smart
+contract.
+This strategy maintains verifiability while addressing the
+scalability issue. A verifier can download the file from IPFS,
+calculate its CID, and verify it against the immutable CID
+stored on the blockchain. If the two match, the integrity of
+the audit log is mathematically proven; otherwise, it indicates
+tampering [8].
+E. Synthesis and Positioning
+The literature has addressed the problem of privacy-
+preserving machine learning in the mental health domain
+with respect to individual aspects of the problem, namely
+federated learning, differential privacy, secure aggregation,
+and blockchain [1], [3]. Nonetheless, no existing work has
+attempted to synthesize all four aspects into a cohesive
+framework. This synthesis is necessary to comprehensively
+address the range of risks and challenges that arise in practical
+settings, such as regulatory compliance, data heterogeneity,
+and trust deficits [5], [6]. This work fills this void by providing
+architectural insights and an empirical understanding of the
+trade-offs that arise when these technologies are integrated
+[4], [11].
+III. RESEARCH QUESTIONS AND OBJECTIVES
+A. Formal Research Questions
+1) RQ1: Privacy-Utility Trade-off in Client-Level DP-SGD
+for Mental Health Transformers: What is the quantitative
+relationship between the privacy budget (ϵ, δ) and model
+utility (accuracy, F1-score) when fine-tuning DistilBERT
+with client-level DP-SGD on non-IID mental health data?
+How does this trade-off compare to sample-level DP and
+to non-private baselines? Which ranges of the privacy
+budget yield clinically acceptable levels of performance
+degradation?
+This question probes the very essence of privacy-preserving
+machine learning: the trade-off between privacy and utility,
+where better privacy (smaller ϵ) requires more noise addition,
+potentially harming model utility [10], [11]. The results are rel-
+evant to policy-making about the minimum acceptable privacy
+and to system configuration in particular scenarios. Existing
+results on sample-level DP for BERT-family models indicate
+that ϵ is likely to be around 3-8 to retain utility for general
+NLP tasks; however, client-level DP on non-IID mental health
+data may exhibit significantly different convergence properties
+[17], [35].
+2) RQ2: System Overhead of Blockchain Audit Logging:
+What are the latency, throughput, and financial costs of
+integrating Ethereum-based smart contracts for consent
+management and audit logging in federated mental health
+training? How do these costs scale with the number of
+clients, the number of training iterations, and the level of
+logging?
+This question addresses the practicality of deployment.
+Naive integration of blockchain-based systems is likely to
+be prohibitively expensive due to gas costs and confirmation
+times [8]. It is imperative to understand scaling behavior
+and identify bottlenecks to plan for practical deployment in
+resource-constrained healthcare environments [13], [40].
+3) RQ3: Comparative Advantage of Multi-Layer Architec-
+ture: Is the proposed four-layer architecture (FL + DP-
+SGD + secure aggregation + blockchain) more favorable
+in terms of privacy-utility trade-offs than simpler alter-
+natives? What is the marginal value of each layer to the
+overall security and utility of the system? When are all
+layers justified in a given threat model and deployment
+scenario?
+This research question investigates the complexity of the
+proposed architecture. It evaluates whether the integration
+of multiple layers of security offers a tangible benefit over
+simpler alternatives and determines when the additional com-
+putational and architectural complexity is justified by the threat
+landscape [7].
+B. Objectives Mapped to Experiments
+To rigorously validate our research questions, we map
+specific technical objectives to defined experimental protocols,
+primary metrics, and success criteria. Table II outlines this
+correspondence, ensuring that every architectural component
+is evaluated against quantitative benchmarks derived from the
+literature [8], [24], [27].
+IV. METHODS
+A. Datasets and Preprocessing
+In order to test the proposed privacy-preserving architecture
+under different operational conditions, two distinct datasets are
+utilized. The first dataset, the Kaggle Mental Health Dataset,
+is employed to provide the volume of data required to test
+federated learning scalability under realistic conditions. The
+second dataset, focused on Anxiety and Depression Factors,
+is used to provide clinically validated features for deeper
+diagnostic analysis.
+1) Primary Dataset: Large-Scale Mental Health Survey:
+The Kaggle Mental Health Dataset serves as the primary
+benchmark for the scalability and heterogeneity analyses in
+this work [41]. Comprising approximately 300,000 samples,
+this dataset provides sufficient granularity to simulate a cross-
+silo federated learning environment where each client (e.g., a
+hospital or clinic) maintains enough data to enable non-trivial
+gradient computation [20].
+The dataset includes 17 features covering demographics,
+treatment history, and work-related aspects. The presence
+of these features is crucial for creating complex non-IID
+(Independent and Identically Distributed) splits, specifically:
+• Feature Heterogeneity: Variations in age, gender, and
+country allow for the simulation of diverse demographic
+profiles across institutions [42].
+• Label Skew: The treatment outcome variable allows for
+the simulation of class imbalance, a common challenge
+in medical datasets [19].
+• Institutional Heterogeneity: Work-related features (e.g.,
+wellness programs, telework options) reflect real-world
+differences in workplace mental health support structures.
+a) Data Quality and Class Distribution: Quality assess-
+ment indicated moderate missing data (≈8%), primarily in
+employment and family history features, which were handled
+via multiple imputation during preprocessing. The class distri-
+bution reflects expected population prevalence: 60% indicating
+no condition, 20% depression, 10% anxiety, and 10% other
+conditions. This natural imbalance necessitates the use of
+weighted loss functions during local training to prevent the
+model from overfitting to the majority class [43].
+b) Tabular-to-Text Serialization: To utilize the prior se-
+mantic knowledge distilled in the DistilBERT transformer, a
+template-based serialization method is employed [26]. Tabular
+features are converted into meaningful natural language de-
+scriptions to bridge the gap between structured medical records
+and pre-trained NLP models. For example, a feature vector is
+serialized as follows:
+“A 34-year-old female software developer from the
+United States with a family history of mental illness,
+currently experiencing work interference, has sought
+treatment...”
+This approach allows for the direct application of NLP mod-
+els without architectural modifications, enabling the model to
+exploit implicit semantic relationships between features (e.g.,
+the correlation between “work interference” and “treatment
+sought”) [17].
+2) Secondary Dataset: Clinical Factors and Validation:
+In order to evaluate generalization and feature robustness,
+we use the Anxiety and Depression Mental Health Factors
+dataset [44]. While much smaller (≈1,200 samples), this
+dataset is unique in its alignment with standardized clinical
+measures, namely the GAD-7 (Generalized Anxiety Disorder-
+7) and PHQ-9 (Patient Health Questionnaire-9) scales [45],
+[46].
+This dataset allows for three different experimental goals:
+• Clinical Interpretability: The direct alignment with
+GAD-7 and PHQ-9 scales enables the interpretation of
+model predictions in terms of standardized diagnostic
+nomenclature, facilitating trust among clinical practition-
+ers [3], [14].
+• Low-Resource Robustness: The small sample size tests
+the model’s performance in low-data regimes, effectively
+simulating expert clinical or rare disease research settings
+where large-scale data aggregation is infeasible [47], [48].
+TABLE II
+MAPPING OF RESEARCH OBJECTIVES TO EXPERIMENTAL DESIGN AND SUCCESS CRITERIA
+Objective
+Experiment
+Primary Metrics
+Secondary Metrics
+Success Criteria
+O1: Implement and validate
+FL with DP-SGD [24]
+Exp-1 (ϵ sweep), Exp-2 (δ vari-
+ation)
+Accuracy,
+F1-macro,
+Privacy
+Budget (ϵ, δ)
+Per-class precision/recall, Con-
+vergence speed
+ϵ = 2.0 achieves < 10% accu-
+racy degradation vs. non-private
+baseline.
+O2: Evaluate secure aggrega-
+tion integration [27]
+Exp-3 (Protocol comparison)
+Communication cost, Aggrega-
+tion time, Security parameter
+Dropout resilience, Key estab-
+lishment overhead
+< 50% communication over-
+head, robustness to 20% client
+dropout.
+O3: Characterize blockchain
+layer performance [13]
+Exp-4
+(Logging
+granularity
+sweep)
+Latency/round, Gas cost (ETH),
+Throughput
+Block confirmation time, Con-
+tract execution cost
+< 10s latency addition, < $1
+gas cost per round at testnet
+prices.
+O4: Full system ablation and
+optimization [7]
+Exp-5 (Configuration compari-
+son)
+Privacy-utility Pareto frontier,
+End-to-end latency
+Cost-effectiveness,
+Regulatory
+compliance score
+Demonstrate superiority of full
+architecture on multi-objective
+optimization.
+Fig. 2. This diagram presents a privacy-preserving federated learning architecture where student devices locally train mental health models using Differential
+Privacy, and only encrypted model updates are securely aggregated on a central server without sharing raw data. Blockchain-based governance ensures consent
+management, auditability, and right-to-erasure, providing transparency, personalization, and strong end-to-end privacy protection.
+• Complex Heterogeneity: The dataset is divided into six
+conceptual categories (demographics, lifestyle, medical
+history, etc.), enabling sophisticated non-IID splitting
+techniques, such as defining “specialty clinic” splits
+according to profiles of coping strategies (e.g., sepa-
+rating therapy-oriented groups from medication-oriented
+groups) [19], [42].
+3) Non-IID Partitioning Strategy: In order to properly
+analyze the system’s robustness to the statistical heterogeneity
+characteristic of federated healthcare networks, three distinct
+partitioning strategies are employed. These strategies simulate
+the non-Independent and Identically Distributed (non-IID)
+nature of patient data across different institutions [10], [42].
+Label Distribution Skew (Dirichlet Partitioning) The
+prevalence of diseases in different institutions is modeled
+using a Dirichlet distribution with concentration parameter
+α = 0.5. This setting introduces moderate to strong hetero-
+geneity, where certain clients exhibit a 2 −3× overrepre-
+sentation of specific classes (e.g., representing a specialized
+anxiety treatment center) while lacking others entirely [43].
+The objective is to evaluate the global model’s generalization
+capability without overfitting to the dominant classes present
+in larger clients [19].
+Feature Distribution Skew (Covariate Shift) In addition
+to label imbalance, covariate shift is simulated by allowing
+the marginal feature distribution P(X) to differ across clients
+while the conditional distribution P(Y |X) remains relatively
+stable. This is achieved through demographic stratification,
+clustering clients by age, gender, or region [21]. For instance,
+partitions for “young adults” may exhibit different anxiety-
+depression comorbidity patterns compared to “geriatric” parti-
+tions, thereby requiring the model to learn invariant represen-
+tations across demographic boundaries [4].
+Quantity Skew (Institutional Size Variation) Real-world
+healthcare networks often follow power-law distributions,
+where a few large academic medical centers possess the major-
+ity of data records. This is modeled via log-normal sampling
+(σ = 1.5), assigning 90% of the total data mass to a small
+number of “large” clients (500–5,000 samples), while the
+remaining 10% is distributed among “small” clinics (100–500
+samples) [7]. This skew is critical for understanding the impact
+of Differential Privacy, as smaller clients are disproportionately
+affected by the noise injection required for client-level privacy
+guarantees [35].
+B. Model Architecture: DistilBERT
+1) Baseline Configuration and Rationale: To strike a bal-
+ance between the competing requirements of model accuracy,
+communication efficiency, and privacy budget, the DistilBERT
+(distilbert-base-uncased) transformer is selected as
+the backbone architecture. This transformer model is an
+optimized, resource-efficient version of the BERT model,
+specifically designed for edge deployment scenarios where
+computational resources are constrained [26].
+The architecture consists of 6 transformer layers (reduced
+from 12 in BERT-base) with 12 attention heads and a hidden
+dimension of 768, thus retaining the capacity of the teacher
+model while reducing the number of parameters to approx-
+imately 66 million [26]. This 40% reduction is critical for
+federated learning, as it directly reduces the communication
+overhead and improves the privacy-utility trade-off by decreas-
+ing the dimension-dependent noise required for Differential
+Privacy [10], [35]. The architecture includes a feed-forward
+network dimension of 3072 and a maximum sequence length
+of 512 tokens, which is sufficient to capture over 95% of
+mental health survey responses. Input processing utilizes a
+standard vocabulary of 30,522 WordPiece tokens, ensuring
+compatibility with existing BERT pipelines.
+The selection of the DistilBERT architecture is supported
+by empirical evidence from mobile mental health monitoring
+studies. Research indicates that compact architectures often
+outperform larger models in federated settings due to better
+convergence on heterogeneous data; for instance, DistilBERT
+has demonstrated superior performance (e.g., AUROC of
+0.775) for depression detection compared to larger counter-
+parts like BERT-base (0.560) and RoBERTa-base (0.729) in
+constrained federated environments [3], [14].
+The model’s robustness is attributed to its distillation train-
+ing process, which employs a triple loss function—comprising
+masked language modeling, distillation, and cosine embedding
+losses—to guarantee that the smaller student model retains the
+robust representations of the teacher model. This facilitates
+successful transfer learning even when fine-tuning data is
+limited, a common scenario in mental health applications [4],
+[17].
+2) Task-Specific Adaptation: For adapting the pre-trained
+DistilBERT backbone to the mental health state classification
+task, a task-specific classification head is appended to project
+the encoder’s semantic representations into clinically mean-
+ingful classes. The design pipeline processes input sequences
+through the DistilBERT encoder, extracting the final hidden
+state of the special classification token ([CLS]). This 768-
+dimensional vector represents the aggregate semantic repre-
+sentation of the input sequence [26].
+To counteract overfitting—an important consideration given
+the high dimensionality of the embedding space compared
+to the size of local clinical datasets—a dropout layer with
+probability p = 0.1 is introduced immediately after the pooling
+layer [3]. The regularized embedding is then projected through
+a linear layer to the output dimension corresponding to the
+seven mental health condition classes defined in the primary
+dataset.
+The training objective is optimized using a Cross-Entropy
+loss function with label smoothing (ϵ = 0.1). This regular-
+ization strategy is particularly important in the mental health
+domain, as it prevents the model from being overconfident
+in its predictions, thus improving calibration on noisy self-
+reported labels commonly found in survey data [1]. Addition-
+ally, to account for the natural class imbalance present in the
+dataset—as “No Condition” accounts for approximately 60%
+of the data—we use a weighted loss strategy. Class weights
+are assigned according to the inverse frequency of each class,
+ensuring that gradient updates are not biased towards the
+majority class [4], [43].
+For the secondary dataset, where the task is to predict
+continuous clinical severity scores (e.g., GAD-7 and PHQ-
+9), the design pipeline is modified. The classification head
+is replaced with a dual-output regression head. In this setup,
+the loss function is adapted to a Mean Squared Error (MSE)
+objective with task-specific weighting derived from validation
+performance [14]. This flexibility enables the core privacy-
+preserving framework to be task-agnostic, supporting both
+classification and regression objectives within the same fed-
+erated infrastructure.
+C. Federated Learning Setup
+1) Framework Configuration and Hyperparameters: The
+federated learning experiment is managed with the Flower
+framework (version 1.5), chosen for its production-level scal-
+ability and seamless integration with PyTorch [4], [49]. Fed-
+erated Averaging (FedAvg) is employed for global model
+updates, where a weighted average is calculated with client
+contributions scaled according to the size of their local datasets
+(nk/ P nj) [20], [43].
+• Client Sampling: In each round, a proportion C = 0.5
+is sampled, which translates to five of ten unique clients
+in our cross-silo setting. Aggregation is performed only
+if a minimum of three clients are present, a requirement
+designed to mitigate model drift caused by sporadic client
+availability [10], [42].
+• Local Training: Clients selected for training perform
+E = 5 local epochs per round. This threshold is selected
+to strike an optimal balance between computation and
+communication overheads, ensuring sufficient local learn-
+ing before parameter transmission becomes a bottleneck
+[19], [21].
+• Optimization: Training utilizes a batch size of B = 32
+(or 16 with gradient accumulation to accommodate the
+memory constraints of DP-SGD) [17]. A learning rate
+of η = 3 × 10−5 is employed, managed through a
+scheduler that implements linear warmup for the first 10%
+of iterations (or 500 iterations), followed by cosine decay
+to ensure stable fine-tuning of the transformer model [23].
+Training proceeds for a maximum of R = 50 rounds.
+The modular architecture of Flower is critical to the privacy-
+preserving stack, allowing for the implementation of the “strat-
+egy pattern” to inject custom logic for Secure Aggregation,
+and “client mods” to wrap local optimizers with DP-SGD
+engines [49], [50]. All communication is conducted through
+gRPC channels encrypted with TLS, ensuring transport-layer
+security [51].
+2) Server and Client Architecture: The system architecture
+ensures a strict separation of concerns between the central
+coordinator and edge nodes, adhering to the principles of
+scalable federated system design [4].
+The central server functions as the orchestration engine. Its
+primary responsibilities include managing the global model
+parameters and tracking the current round number. It is also
+responsible for selecting eligible clients based on availability
+and resource criteria, subsequently broadcasting the current
+global state [10]. Most importantly, the server implements
+the aggregation strategy—whether the standard FedAvg or
+the custom Secure Aggregation protocol—and interacts with
+secondary governance layers. This includes managing privacy
+accounting and recording training activity to the blockchain
+for immutable audit trails [8], [13].
+Client nodes operate as data silos (e.g., hospital IT systems).
+Their process begins with loading a local data split that simu-
+lates realistic non-IID data distributions [42]. After receiving
+the global model, the client initializes its local parameters
+and performs the training iteration using DP-SGD if privacy
+preservation is enabled [11]. Finally, the client participates
+in the Secure Aggregation key exchange (if enabled) and
+transmits the privacy-preserved model updates and local utility
+metrics back to the server via a secure gRPC channel [50].
+D. Differential Privacy: DP-SGD Implementation
+1) Client-Level DP Configuration: In this study, client-
+level differential privacy is achieved by considering the en-
+tire dataset of each participating client (e.g., a hospital) as
+the sensitive unit. This approach guarantees that an attacker
+analyzing the final global model will not be able to deter-
+mine whether a specific institution contributed to the training
+process [10], [35]. The main differential privacy tool used is
+DP-SGD (Differentially Private Stochastic Gradient Descent),
+implemented using the Opacus library (version 1.4) to enable
+efficient vectorized computation of sample gradients [?]. The
+local training process consists of five consecutive steps:
+1) Gradient Computation: Calculate the per-sample gra-
+dients for the batch:
+gi = ∇θL(fθ(xi), yi)
+(1)
+2) Clipping: To limit the sensitivity of the updates, clip
+the gradients to a maximum L2 norm of C = 1.0:
+¯gi = gi · min
+
+1,
+C
+||gi||2
+
+(2)
+3) Aggregation: Calculate the average of the clipped gra-
+dients for the batch B:
+¯g = 1
+B
+B
+X
+i=1
+¯gi
+(3)
+4) Noise Injection: Add properly scaled Gaussian noise to
+the aggregated gradient:
+¯gnoisy = ¯g + N(0, σ2C2I)
+(4)
+where σ is the noise multiplier set according to the
+privacy accountant [?].
+5) Parameter Update: Update the model parameters based
+on the noisy gradient:
+θ ←θ −η · ¯gnoisy
+(5)
+2) Privacy Accountant and Budget Calculation: To pre-
+cisely track the privacy loss over many thousands of iterations,
+we utilize R´enyi Differential Privacy (RDP) composition. This
+advanced accounting method provides tighter bounds on the
+cumulative privacy loss compared to standard strong compo-
+sition theorems, particularly for the high-dimensional gradient
+updates inherent in Transformer architectures. Finally, the total
+privacy budget is calculated by converting the accumulated
+RDP cost into standard (ϵ, δ)-DP guarantees [11].
+Example Calculation :In our standard federated scenario,
+the privacy accounting is calibrated based on the following
+operational parameters: 10 participating clients, 50 global
+rounds, and 5 local epochs per round. With a batch size of
+B = 32 and an average local dataset size of N = 1200, the
+sampling probability is calculated as q = B/N ≈0.0267.
+Consequently, each client participates in approximately
+T ≈9, 375 gradient descent steps over the course of training.
+To ensure the aggregate model satisfies the target privacy
+constraints, we compute the required noise multiplier σ that
+aligns with these steps. Table III illustrates the necessary noise
+levels for various privacy budgets and their estimated impact
+on model utility [17], [35].
+TABLE III
+TRADE-OFF CONFIGURATIONS IN TERMS OF THE PRIVACY-UTILITY
+TRADE-OFF
+Target ϵ
+Delta δ
+Noise σ
+Expected Accuracy Impact
+8.0
+10−5
+0.35
+Minimal (∼2–3% degradation)
+4.0
+10−5
+0.58
+Mild (∼4–6% degradation)
+2.0
+10−5
+0.82
+Moderate (∼6–8% degradation)
+1.0
+10−5
+1.40
+Severe (∼10–15% degradation)
+As demonstrated in Table III, achieving a stricter privacy
+guarantee of ϵ = 1.0 necessitates a noise multiplier of
+σ = 1.40. This substantially reduces the signal-to-noise ratio,
+thereby degrading the overall utility of the diagnostic model
+[3]. Conversely, setting ϵ = 8.0 preserves model accuracy
+but provides weaker protection against reconstruction attacks,
+presenting a critical decision point for deployment in sensitive
+mental health environments [4].
+3) Adaptive Privacy Budget Management: To optimize the
+privacy-utility trade-off over the course of the training lifecy-
+cle, the proposed framework supports two distinct strategies
+for privacy budget (ϵ) allocation. The choice of allocation
+strategy is critical in Federated Learning, as it dictates how the
+cumulative privacy loss accumulates against the fixed capacity
+defined by the R´enyi Differential Privacy (RDP) accountant
+[10], [11].
+• Uniform Allocation (Default): This approach distributes
+the privacy budget linearly across all global rounds (R).
+By maintaining a constant noise multiplier σ throughout
+the training process, uniform allocation ensures consis-
+tent regularization. This method serves as the baseline
+strategy, providing predictable convergence behavior for
+the non-convex loss landscapes typical of Transformer
+optimization [17].
+• Adaptive Allocation: We implement experimental sched-
+ules that dynamically adjust the noise level based on
+training progress. ”Early-heavy” schedules allocate a
+larger portion of the budget (lower noise) to the initial
+training phases to accelerate coarse-grained feature learn-
+ing. Conversely, ”late-heavy” schedules reserve budget
+for the final fine-tuning epochs to minimize noise-induced
+oscillation near the local minima [35].
+Preliminary results and recent literature suggest that uniform
+allocation generally yields the most balanced performance
+for fine-tuning pre-trained Transformer models like Distil-
+BERT [4]. Since transfer learning relies on pre-learned feature
+representations, the ”early-heavy” strategy offers diminishing
+returns compared to training from scratch. Furthermore, on-
+going research within our framework explores heterogeneous
+client-side privacy budgets, where smaller clients are permitted
+slightly larger ϵ values to counterbalance the disproportionate
+signal degradation caused by adding fixed-variance noise to
+small local datasets [7], [18].
+E. Secure Aggregation Protocol
+In order to counter the “honest-but-curious” server threat
+model—in which the central aggregator is trusted for the
+purpose of training orchestration but not for examining indi-
+vidual model updates—we incorporate a Secure Aggregation
+protocol. This adds an extra cryptographic layer to ensure
+that the server is able to decrypt only the aggregated update,
+P wi, without ever being able to access the individual local
+contributions wi of any specific hospital [10], [27].
+1) Shamir Secret Sharing-Based Protocol: Our design is
+based on the foundational protocol defined by Bonawitz et al.,
+optimized for the high-dimensional parameter spaces charac-
+teristic of transformer models [27]. The system is designed
+to work with a dropout-resilience threshold of t = ⌈0.8n⌉,
+ensuring that the global model can still be successfully recon-
+structed even if 20% of the clients lose connectivity during a
+particular round [50].
+The protocol consists of five distinct steps:
+1) Setup and Key Establishment: Each participating
+client creates a pair of temporary Elliptic Curve Diffie-
+Hellman (ECDH) keys (skk, pkk) using Curve25519.
+The public keys are broadcast through the server to cre-
+ate a shared cryptographic environment that maintains
+forward secrecy [27].
+2) Mask Generation: For each pair of clients (k, j), a
+joint secret seed skj = ECDH(skk, pkj) is computed.
+This seed feeds a Pseudo-Random Generator (PRG) to
+generate a pairwise mask mkj.
+3) Masked Transmission: Clients calculate a masked up-
+date ˜vk by adding their local gradient wk to the sum
+of pairwise masks. Noticeably, the masks are designed
+such that they cancel each other out when summed:
+˜vk = wk +
+X
+j̸=k
+sign(k −j) · mkj
+(6)
+4) Aggregation: The server calculates the sum of the
+masked updates. Because of the arithmetic properties
+of the masks (mkj = mjk but with opposite signs), all
+pairwise masks cancel out, leaving only the sum of the
+raw gradients:
+X
+k
+˜vk =
+X
+k
+wk
+(7)
+5) Unmasking
+and
+Reconstruction:
+If
+clients
+have
+dropped out after Phase 1, their pairwise masks would
+not cancel out, thus contaminating the sum. To handle
+this issue, Shamir’s Secret Sharing is used to reconstruct
+the missing masks of the dropped clients without com-
+promising their private information, allowing the server
+to complete the aggregation [27], [50].
+2) Integration and Performance Characteristics: The In-
+tegration with Flower Framework was achieved by incorpo-
+rating the Secure Aggregation (SecAgg) logic into the Flower
+framework via a custom SecureAggregationStrategy.
+This class extends the standard FedAvg strategy by overriding
+critical lifecycle methods: configure_fit manages the
+multi-round key exchange protocol, while aggregate_fit
+implements the cryptographic summation of masked updates
+[27], [49].
+The privacy guarantees provided by SecAgg introduce
+tangible system performance costs. Benchmarking indicates
+that the communication overhead increases by approximately
+40% compared to plaintext aggregation, primarily due to the
+transmission of masked vectors and secret shares [50].
+Regarding computational resources, the CPU time dedicated
+to
+cryptographic
+operations—specifically
+Pseudo-Random
+Generator (PRG) expansion and vector addition—results in
+an overhead of approximately 15%. In terms of wall-clock
+latency, the multi-round key exchange protocol incurs an
+additional ∼3.6 seconds per round for a cohort of 10 clients
+[47].
+To ensure these overheads remain acceptable for produc-
+tion environments, three specific optimization techniques are
+applied:
+• Quantization: Gradients are quantized to 16-bit integers,
+resulting in a communication overhead reduction of ∼
+50% without significant degradation in model accuracy
+[?].
+• Sparsification: We employ Top-k sparsification, retain-
+ing only the top 10% most significant updates. This
+significantly reduces bandwidth usage by filtering out
+redundant or low-impact gradients.
+• Acceleration: Modular arithmetic and PRG computations
+are offloaded to optimized GPU kernels. This ensures that
+client-side cryptographic computations do not become
+bottlenecks, particularly on resource-constrained edge
+devices [50].
+F. Blockchain Layer: Ethereum Smart Contracts
+The governance logic is expressed in three domain-specific
+smart contracts developed in Solidity (version ˆ0.8.19) uti-
+lizing OpenZeppelin libraries to conform to industry-standard
+security practices [?], [12]. The contracts are initially deployed
+on the Sepolia testnet for development, with production de-
+ployment strategies targeting private Proof-of-Authority (PoA)
+networks or Layer-2 rollups (e.g., Arbitrum) to minimize
+transaction costs and latency [?], [8].
+1) Hybrid
+Storage
+Design:
+A
+critical
+challenge
+in
+blockchain integration is the prohibitive cost and latency
+associated with on-chain data storage [7]. To address this, we
+adopt a Hybrid Storage Design that decouples data storage
+(Off-Chain) from data verification (On-Chain) [13].
+On-Chain Storage (Ethereum) The blockchain ledger is
+dedicated exclusively to high-value metadata required for
+consensus, verification, and non-repudiation. This includes:
+• Consent Updates: Pseudonymous Patient IDs and their
+current permission states [12].
+• Model Fingerprints: SHA-256 cryptographic hashes of
+global model parameters to ensure integrity [40].
+• Privacy Accounting: Logs of privacy budget consump-
+tion (ϵ spent per round) to enforce hard caps [?].
+• Access Control: Immutable records of access decisions
+and role assignments.
+Off-Chain Storage (IPFS) The InterPlanetary File System
+(IPFS) is utilized to handle large-scale storage requirements,
+providing content-addressing and scalability. This tier stores:
+• Model Checkpoints: Full serialization of global and
+local model parameters [30].
+• Training Artifacts: Comprehensive training data, includ-
+ing gradient statistics and loss curves [8].
+• Audit Narratives: Detailed textual logs supporting the
+on-chain metadata.
+The two storage tiers are cryptographically connected
+through
+Content
+Identifiers
+(CIDs).
+Each
+on-chain
+event
+explicitly
+references
+the
+IPFS
+CID
+of
+the
+corresponding
+detailed
+entry,
+creating
+a
+verifiable
+and
+tamper-evident
+reference
+chain
+(e.g.,
+event
+TrainingRound(uint256 round, bytes32
+modelHash, string ipfsMetadata)) [13].
+2) Implementation Details of Smart Contracts: The gov-
+ernance logic is implemented through three primary smart
+contracts, designed to ensure data sovereignty, immutable
+auditing, and model provenance. These contracts interact to
+form a cohesive on-chain verification layer.
+a) Consent
+Management
+(ConsentRegistry.sol):
+This
+contract serves as the central repository for patient consent.
+It utilizes a custom data structure to express a fine-grained
+consent policy, explicitly listing approved data types (e.g.,
+["survey_responses", "demographics"]) and en-
+forcing strict expiry timestamps to prevent unauthorized long-
+term data retention [?], [12].
+struct Consent {
+address patientId;
+string[] dataTypes;
+string purpose;
+uint256 maxPrivacyBudget;
+uint256 expiryTimestamp;
+bool isActive;
+}
+The
+contract
+emits
+ConsentGranted
+and
+ConsentRevoked events, enabling the Federated Learning
+(FL)
+server
+to
+index
+valid
+permissions
+off-chain
+and
+cryptographically verify consent eligibility before selecting
+clients for a training round [13].
+b) Immutable Auditing (AuditLogger.sol): To facilitate
+compliance with stringent regulatory frameworks such as
+GDPR and HIPAA, this contract maintains an immutable
+record of every training session. Crucially, it logs the privacy
+budget (ϵ) consumed per round, ensuring that cumulative
+information leakage remains bounded within predetermined
+safety limits [6], [8].
+function logTrainingRound(
+uint256 round,
+uint8 clients,
+bytes32 hash,
+string memory ipfs,
+uint256 epsilon
+) external onlyServer;
+c) Model Provenance (ModelProvenance.sol): This con-
+tract is responsible for tracking the lineage of the global model.
+It maintains a cryptographically linked list of model versions
+by storing the parentHash alongside the current model
+hash. This structure protects the system against malicious
+rollbacks or unauthorized forking, ensuring that every model
+iteration is traceable to its legitimate predecessor [7], [40].
+event ModelUpdated(bytes32 indexed hash,
+uint256 round, bytes32 parent);
+3) On-Chain Event Schema: Event schemas are essential
+for ensuring semantic interoperability between the immutable
+blockchain ledger and off-chain analytics dashboards. To fa-
+cilitate this, we define a standardized JSON representation
+for the ConsentGranted event. This schema establishes
+a verifiable link between on-chain permission states and the
+granular metadata stored off-chain [12], [13].
+{
+"eventType": "ConsentGranted",
+"patientId": "0x742d35Cc66---95f0bEb",
+"dataTypes": ["survey_responses",
+"demographics"],
+"purpose": "federated_model_training:v2.1",
+"maxPrivacyBudget": {
+"epsilon": 4.0,
+"delta": 1e-5
+},
+"ipfsMetadataHash": "QmX4z7y---8s9t0"
+}
+4) Critical Implementation Challenges: The execution of
+smart contracts on the Ethereum mainnet incurs gas fees,
+which can constitute a significant economic barrier to the
+frequent model updates required in Federated Learning. With
+standard gas prices hovering around 50 gwei and Ether val-
+uations near $2,000, the execution of complex governance
+contracts can exceed $20.00 per transaction [7], [40].
+To mitigate this, our hybrid architecture restricts on-chain
+data payloads to approximately 500 bytes per round. This
+optimization reduces the transactional cost to the range of
+$0.30–$0.50 on public testnets, representing a 30–50× cost
+reduction compared to naive on-chain storage strategies [13].
+For production-scale deployment, we strongly recommend
+the utilization of Layer-2 scaling solutions such as Optimism
+or Arbitrum. These protocols employ optimistic rollups to
+bundle transactions, thereby maintaining the security guaran-
+tees of the Ethereum mainnet while significantly increasing
+throughput and reducing latency [?], [8].
+V. EXPERIMENTAL SETUP AND EVALUATION
+METHODOLOGY
+To demonstrate the efficacy of the proposed privacy-
+preserving architecture, we develop a comprehensive exper-
+imental setup that investigates three aspects: privacy-utility
+trade-offs, scalability analysis, and architectural ablation study.
+This section describes the hyperparameter settings, ablation
+studies, and statistical analysis frameworks used for rigorous
+evaluation.
+A. Experimental Configurations
+1) Model and Data Partitioning:
+Simulations are per-
+formed on a population of K = 10 clients to simulate a
+cross-silo federated environment. The main dataset (Kaggle
+Mental Health) and the auxiliary dataset (Anxiety/Depression
+Factors) introduced in Section 5.1 are utilized. To simulate
+real-world disparities among institutions, data are partitioned
+using a Log-Normal distribution, allocating a mean of 30,000
+samples to main clients and 120 samples to auxiliary clients,
+thus establishing a long-tail setup where a few large-scale
+medical institutions dominate the data setting [7], [10].
+Heterogeneity is introduced using Dirichlet partitioning
+(α = 0.5) on the label distribution, simulating the presence
+of clinics with varying disease prevalence rates [19], [42].
+Data are split locally at each client into 70% training, 15%
+validation, and 15% testing splits, with feature vectors nor-
+malized using per-client z-score standardization to maintain
+local distributional characteristics.
+2) Training Hyperparameters: The global model is trained
+for R = 50 rounds, with a client sampling proportion of C =
+0.5 (5 clients per round). Local training is performed for E =
+5 epochs with a batch size of B = 32, using the AdamW
+optimizer (learning rate η = 3×10−5, weight decay λ = 0.01)
+[23]. To prevent overfitting on smaller clients, early stopping
+with a patience of 5 rounds is used based on the validation
+F1-score.
+3) Privacy and Security Parameters: Differential Privacy
+is implemented with a fixed cryptographic risk bound of δ =
+10−5. A range of privacy budgets ϵ ∈{1.0, 2.0, 4.0, 8.0, ∞} is
+explored to study the privacy-utility trade-off [35]. The noise
+multiplier σ is set dynamically using the R´enyi Differential
+Privacy (RDP) accountant (α ∈[2, 64]) [11], [24]. For Secure
+Aggregation, the dropout tolerance threshold is set to t = 0.8n
+(i.e., 8 clients), providing robustness against a 20% failure rate
+[27].
+B. Ablation Study Design
+To conduct a fair comparison of the marginal contribution
+of each architectural layer, four distinct experimental settings
+are considered. This ablation study allows the cost—measured
+in terms of accuracy, latency, and system complexity—of each
+privacy solution to be isolated and quantified [4], [10].
+Table IV details the specific configurations evaluated:
+TABLE IV
+ARCHITECTURAL ABLATION SETTINGS
+Configuration
+Federated
+Learning
+DP-
+SGD
+Secure
+Aggrega-
+tion
+Blockchain
+Logging
+Proposed Ar-
+chitecture
+✓
+✓
+✓
+✓
+FL
++
+DP-
+SGD
+✓
+✓
+×
+×
+FL Baseline
+✓
+×
+×
+×
+Centralized
+(Upper
+Bound)
+×
+×
+×
+×
+• Proposed Architecture: The fully integrated system
+incorporating all security and governance layers.
+• FL + DP-SGD: Evaluates the impact of differential
+privacy noise without the overhead of cryptographic
+aggregation or blockchain consensus.
+• FL Baseline: Standard FedAvg without additional pri-
+vacy or security mechanisms, serving as the baseline for
+distributed performance.
+• Centralized (Upper Bound): A theoretical benchmark
+where all data is pooled centrally, representing the max-
+imum achievable utility without privacy constraints [20].
+C. Evaluation Metrics
+The performance of the system is evaluated using a multi-
+objective approach that considers utility, efficiency, and robust-
+ness, ensuring a holistic assessment of the trade-offs involved
+[7].
+1) Primary Metrics:
+• Model Utility: Evaluated via Overall Accuracy and
+Macro F1-score. The Macro F1-score is essential for
+handling the significant class imbalance (e.g., Depression
+vs. Other) inherent in mental health datasets [3].
+• Privacy Cost: The total privacy budget expenditure (ϵ, δ)
+is tracked and verified using the R´enyi Differential Pri-
+vacy (RDP) accountant [11], [24].
+• Communication Overhead: Measured as the total bytes
+transferred per round (uplink + downlink), critical for
+assessing feasibility on bandwidth-constrained hospital
+networks [10].
+2) Secondary Metrics:
+• Convergence Speed: Defined as the number of commu-
+nication rounds required to reach 95% of the maximum
+achievable accuracy [43].
+• System Latency: The end-to-end wall clock time per
+round, inclusive of local training, secure aggregation
+protocols, and blockchain confirmation delays.
+• Economic Cost: Gas usage (denominated in ETH) for
+smart contract interactions, providing a financial estimate
+for blockchain governance [8].
+• Robustness: Quantified by accuracy loss under controlled
+client dropout experiments (e.g., 20% client failure rate)
+[27].
+D. Statistical Analysis Plan
+We follow a nuanced statistical approach to analyze the
+experimental outcomes, moving beyond mere average compar-
+isons to rigorously quantify the interactions between privacy,
+utility, and system costs.
+1) Privacy-Utility Modeling: We model the impact of pri-
+vacy guarantees on model accuracy by fitting a power-law
+curve to the empirical results. This functional form is chosen
+to capture the diminishing returns of privacy relaxation:
+Acc(ϵ) = a −b · ϵ−c
+This formulation enables us to analytically calculate the
+“cost of privacy” for mental health data. Furthermore, we
+define the Privacy Budget Efficiency (η) to identify inflection
+points where the marginal gain in utility no longer justifies the
+loss in privacy:
+η = ∆Acc
+∆ϵ
+2) System Overhead Regression:
+To facilitate resource
+planning for deployment, gas prices and computational over-
+head are predicted using a linear regression model. This allows
+us to estimate the economic scaling factor of the blockchain
+layer:
+Cost(clients, events) = β0 + β1 · n + β2 · m
+where n represents the number of participating clients and
+m denotes the frequency of logging events.
+3) Significance Testing: We evaluate the statistical validity
+of our comparisons (e.g., FL vs. FL+DP) using paired t-
+tests with a significance level of p < 0.05. To ensure that
+statistically significant results translate to practical relevance
+in a clinical setting, we utilize Cohen’s d to measure effect
+size.
+4) Pareto Optimization: Finally, we apply multi-objective
+optimization to identify the Pareto-optimal frontier of op-
+eration. These are the configuration points where improving
+one dimension (e.g., accuracy) necessitates a degradation in
+another (e.g., privacy or cost), providing a decision-support
+tool for real-world deployment strategies.
+VI. RESULTS AND DISCUSSION
+In this section, we present the results of the empirical
+study of the proposed multi-layer architecture. We analyze
+the privacy-utility trade-off, identify the clinically feasible
+operating points, measure the overhead introduced by the
+blockchain and secure aggregation layers, and compare the
+results with baseline settings [4], [10].
+A. Privacy-Utility Trade-off Analysis
+One of the primary objectives of this research was to
+investigate the impact of strict differential privacy constraints
+on model utility. The results of the experiments on the Kaggle
+Mental Health dataset demonstrate the existence of a Pareto
+optimal trade-off between the privacy budget (ϵ) and model
+accuracy [?], [24].
+TABLE V
+PRIVACY-UTILITY TRADE-OFF RESULTS
+Configuration
+Accuracy
+F1-
+Macro
+Privacy
+ϵ
+DegradationClinical Vi-
+ability
+Non-private
+Baseline
+88.3%
+0.871
+∞
+—
+High
+ϵ = 8.0 (Weak)
+85.9%
+0.847
+8.0
+-2.4%
+High
+ϵ = 4.0 (Mod-
+erate)
+84.2%
+0.831
+4.0
+-4.1%
+High
+ϵ
+=
+2.0
+(Strong)
+82.6%
+0.815
+2.0
+-6.4%
+Acceptable
+ϵ = 1.0 (Very
+Strong)
+78.3%
+0.774
+1.0
+-10.0%
+Low
+1) Key Findings:
+• The “Sweet Spot” (ϵ = 2.0): We identify ϵ = 2.0 as
+the optimal operating point where the system achieves
+82.6% accuracy. This performance remains above the
+80% threshold typically required for decision support
+applications while providing strong privacy guarantees
+adequate for sensitive healthcare data [35].
+• The Cost of Strict Privacy: Tightening privacy con-
+straints to ϵ = 1.0 results in a drastic accuracy drop
+to 78.3% (−10.0% degradation). Although this level of
+privacy may be acceptable for broad population-wide
+screening, it proves suboptimal for individual diagnosis,
+highlighting the non-linear relationship between added
+noise and utility [?], [17].
+2) Impact of Heterogeneity:
+The effect of Differential
+Privacy varies significantly across different client profiles.
+Examination of differences in client sizes reveals a bifurcation
+in performance [7]:
+• Large Clients (n > 2000): Experience minimal degra-
+dation; the DP noise added to the aggregated update is
+relatively small compared to the strong gradient signal
+derived from the large local dataset.
+• Small Clients (n < 500): Suffer from severe perfor-
+mance degradation. In these data-poor nodes, the noise
+required to mask individual contributions often dominates
+the gradient signal, making convergence difficult and
+unstable [35].
+3) Minority Classes: Rare classes (such as eating disorders,
+with prevalence ≈3%) experience 2–3× higher error rates
+compared to majority classes. This disparity occurs because
+the privacy noise effectively masks the weak gradient signals
+necessary for the model to learn rare class features, exacer-
+bating existing class imbalance issues [1], [19].
+B. System Performance and Overhead
+The computational and latency overheads incurred by each
+layer of the system have been measured to determine the fea-
+sibility of the system in a production environment. The results,
+summarized in Table VI, provide a granular breakdown of the
+time costs associated with privacy-preserving mechanisms.
+TABLE VI
+LATENCY AND OVERHEAD ANALYSIS (PER ROUND)
+System Component
+Median
+Latency
+95th
+Percentile
+Relative
+Overhead
+Baseline FL (No Pri-
+vacy)
+42.3 s
+48.1 s
+—
++ DP-SGD
+43.8 s
+50.3 s
++3.5%
++ Secure Aggregation
+47.4 s
+54.7 s
++12.1%
++
+Blockchain
+Log-
+ging
+51.9 s
+59.2 s
++22.7%
+Full System
+52.6 s
+60.8 s
++24.4%
+1) Latency Analysis:
+• Blockchain Integration: This component adds a latency
+of approximately 4–6 seconds per round. The primary
+contributors are the confirmation of transactions on the
+Sepolia testnet (2–3 seconds) and the upload of content
+to IPFS (1–2 seconds).
+• Secure Aggregation: The cryptographic protocol intro-
+duces a latency of approximately 3.6 seconds per round.
+The main bottlenecks are the initial key establishment
+step (1.2 seconds) and the generation of pairwise masks
+(1.5 seconds).
+2) Communication and Gas Costs:
+• Communication: The system incurs a bandwidth over-
+head of approximately 40% (353 MB vs. 252 MB per
+round) due to the transmission of masked parameter
+vectors and reconstruction shares. This overhead can
+be mitigated by approaches such as 16-bit quantization
+(yielding an approximately 50% reduction) and Top-k
+sparsification, rendering deployment feasible for institu-
+tional networks with limited bandwidth.
+• Gas Costs: The Sepolia testnet consumes approximately
+195,000 gas per training round (roughly 0.0032 ETH).
+Extrapolated to current Ethereum Mainnet prices, this
+costs approximately $19.50 per round, which is pro-
+hibitively expensive for large-scale experiments. Con-
+sequently, Layer-2 scaling solutions such as Arbitrum
+are recommended for production, reducing the cost to
+approximately $0.20 per round.
+C. Comparative Architecture Analysis
+In order to justify the complexity inherent in the proposed
+full architecture, an ablation study was performed to rigorously
+compare it against simpler variants. This analysis quantifies the
+trade-offs between system performance and security depth [4],
+[10].
+TABLE VII
+ARCHITECTURE CONFIGURATION COMPARISON
+Configuration
+Accuracy
+Privacy ϵ
+Latency
+Security Level
+Full Architecture
+82.6%
+2.0
++6s
+High (Active)
+FL + DP-SGD
+83.1%
+2.0
++0s
+Medium (Passive)
+FL Only
+88.3%
+∞
++0s
+Low
+Centralized
+90.1%
+∞
+N/A
+Minimal
+1) The Marginal Cost of Security: The comparison in Table
+VII highlights a critical finding: the explicit addition of Secure
+Aggregation and Blockchain components results in a marginal
+accuracy loss of 0.5 percentage points (dropping from 83.1%
+to 82.6%) and a latency overhead of approximately 6 seconds
+compared to a standard Private FL setup (FL + DP-SGD)
+[50]. Despite this operational cost, the full architecture offers
+indispensable protection against a significantly more extensive
+threat model [13].
+2) Threat Mitigation and Compliance:
+• Against Honest-but-Curious Servers: Unlike the stan-
+dard FL + DP-SGD configuration, the full architecture
+prevents the central server from inspecting individual
+hospital updates. This effectively neutralizes gradient
+inversion attacks, ensuring that the aggregator sees only
+the summed update [27].
+• Against
+Insider
+Threats:
+The
+integration
+of
+the
+blockchain layer provides an immutable, tamper-proof
+audit trail. This capability allows for forensic analysis
+of data access and model lineage, a security feature not
+provided by any other architectural variant [8].
+• Regulatory
+Compliance:
+The
+full
+architecture
+is
+uniquely positioned to enforce the “Right to Revoke” (via
+smart contract state changes) and “Accountability” (via
+immutable logs), satisfying the stringent requirements of
+GDPR and HIPAA frameworks [6], [12].
+3) Conclusion: In conclusion, while the full architecture
+incurs a 6.4% cumulative loss of utility compared to a non-
+private baseline, it strikes a necessary balance between clinical
+feasibility and the high level of security depth required for
+real-world deployment in the mental health domain [7], [35].
+VII. DISCUSSION
+A. Implications for Mental Health Privacy
+The integrated FL + DP + blockchain system demonstrates
+technical feasibility of privacy-preserving mental health infras-
+tructure. Key implications:
+1) Regulatory Viability: 87% GDPR/HIPAA alignment is
+achievable without sacrificing utility; remaining 13%
+gaps can be addressed via complementary procedural
+controls (data deletion audits, institutional oversight).
+2) Utility Preservation: Personalization (FedPer) recovers
+substantial utility under non-IID data, enabling high-
+accuracy risk prediction even under strong privacy.
+3) Decentralized Governance: Blockchain-based consent
+and audit trails offer transparent, immutable governance
+aligned with GDPR Article 7 (explicit consent) and
+Article 18 (right of access) without requiring a trusted
+central authority.
+4) Sustainability via Incentives: Reputation mechanisms
+sustain long-term participation better than financial in-
+centives, suggesting that social and psychological factors
+drive engagement in sensitive mental health data sharing.
+B. Limitations
+1) Synthetic Data: Evaluation uses synthetic DASS-21
+responses; real-world deployment requires validation on
+authentic student cohorts.
+2) Non-Collusion Assumption: Threat model assumes
+clients do not collude; Byzantine-robust aggregation
+(e.g., median, trimmed mean) could mitigate this.
+3) Scalability
+at
+Edge: Current evaluation simulates
+clients; actual deployment on mobile devices may face
+computational constraints.
+4) Blockchain Scalability: Ethereum-class chains face
+transaction throughput limits; Layer-2 solutions (Poly-
+gon, Arbitrum) or permissioned chains (Hyperledger)
+recommended for production.
+5) Model Interpretability: Deep neural network predic-
+tions for mental health lack clinical interpretability;
+ensemble methods or sparser models may be necessary
+for clinician acceptance.
+C. Future Work
+1) Multi-Modal Integration: Incorporate voice, wearable
+biometrics, and text for holistic risk prediction.
+2) Byzantine-Robust
+Aggregation:
+Implement
+Krum,
+Multi-Krum, or median-based aggregation to handle
+malicious clients.
+3) Continual Learning: Adapt models over time (student
+progression, seasonal variation) via continual FL.
+4) Ethical Governance: Co-design consent and data gov-
+ernance with student advisory boards and mental health
+clinicians.
+5) Real-World Deployment: Pilot system with university
+health services and student volunteers.
+VIII. CONCLUSION
+This work demonstrates that privacy-preserving, decentral-
+ized mental health infrastructure is technically feasible and
+regulatory-aligned. By integrating federated learning, differ-
+ential privacy, blockchain governance, and personalization,
+we enable collaborative model training that respects student
+privacy, maintains model utility, and ensures transparent,
+auditable consent management. The system achieves 0.872
+F1-score under strong privacy (ε = 3), recovers 61.4% of
+utility loss via personalization, sustains 78% participation via
+reputation incentives, and meets 87% of GDPR/HIPAA design
+requirements.
+For engineering students and university populations fac-
+ing mental health challenges, this system offers a path-
+way to accessible, private, ethical digital mental health sup-
+port—without requiring centralized data collection or sacri-
+ficing regulatory compliance. Future work will validate the
+system on authentic student cohorts and prepare it for clinical
+deployment.
+REFERENCES
+[1] F.-J. Hinojo-Lucena et al., “Artificial intelligence in mental health:
+A review of current research and future perspectives,” Frontiers in
+Psychology, 2022.
+[2] S. Carolan et al., “Privacy concerns in mental health apps: A systematic
+analysis of privacy policies,” Journal of Medical Internet Research,
+2023.
+[3] S. Basit et al., “Deep learning in mental health diagnostics: Opportuni-
+ties and challenges,” Frontiers in Digital Health, 2024.
+[4] L. Cooray et al., “Deep federated learning: a systematic review of
+methods,” Frontiers in Computer Science, 2025.
+[5] European
+Data
+Protection
+Supervisor,
+“Federated
+learn-
+ing
+(techdispatch
+#1/2025),”
+European
+Data
+Pro-
+tection
+Supervisor,
+Report,
+2025.
+[Online].
+Avail-
+able: https://www.edps.europa.eu/data-protection/our-work/publications/
+techdispatch/2025-06-10-techdispatch-12025-federated-learning
+[6] S. Barbaria et al., “Advancing compliance with hipaa and gdpr in
+healthcare,” JMIR Medical Informatics, 2025. [Online]. Available:
+https://pmc.ncbi.nlm.nih.gov/articles/PMC12563691/
+[7] L. Li et al., “Blockchain and federated learning for privacy-preserved
+data sharing in internet of medical things,” Computer Networks, 2024.
+[Online]. Available: https://arxiv.org/abs/2306.14521
+[8] P. Karte and S. Srivastava, “Blockchain-enabled federated learning
+in healthcare,” IEEE Transactions on Computers, 2024. [Online].
+Available: https://ieeexplore.ieee.org/iel8/6287639/10820123/11075663.
+pdf
+[9] G. Ghersi et al., “Privacy and cybersecurity in healthcare: A scoping
+review,” Healthcare, vol. 11, no. 3, p. 623, 2023.
+[10] P. Kairouz et al., “Advances and open problems in federated learning,”
+Foundations
+and
+Trends
+in
+Machine
+Learning,
+2021.
+[Online].
+Available: https://arxiv.org/abs/1912.04977
+[11] M. Mohammadi et al., “Differential privacy for medical deep learning,”
+Nature Medicine, 2025. [Online]. Available: https://www.nature.com/
+articles/s41746-025-02280-z
+[12] D. Frempong and E. Amponsah, “Blockchain-enabled consent manage-
+ment in healthcare,” International Journal of Multidisciplinary Research,
+2024.
+[13] M. R. Rahman et al., “Blockmedehr: A blockchain-enabled framework
+for secure and transparent ehr management in fl,” Journal of Medical
+Systems, 2024.
+[14] A. Singh et al., “Federated learning for mental health: Privacy-
+preserving
+depression
+detection,”
+IEEE
+Access,
+2023.
+[Online].
+Available: https://ieeexplore.ieee.org/document/10128945
+[15] R.
+Paul
+and
+S.
+Chaudhuri,
+“Federated
+machine
+learn-
+ing
+for
+monitoring
+student
+mental
+health,”
+The
+Sci-
+ence
+and
+Information
+Organization,
+2024.
+[Online].
+Avail-
+able: https://thesai.org/Downloads/Volume16No10/Paper 22-Federated
+Machine Learning for Monitoring Student Mental Health.pdf
+[16] B. Lee et al., “Distributed machine learning for stress detection
+in students,” Journal of Medical Internet Research, 2022. [Online].
+Available: https://mhealth.jmir.org/2022/8/e39145
+[17] R. Jiao et al., “Differential private federated transfer learning for mental
+health monitoring,” IEEE Journal of Biomedical and Health Informatics,
+2024. [Online]. Available: https://arxiv.org/html/2402.10862v2
+[18] M. Rogawski et al., “Differentially private federated learning: A
+client level perspective,” in NeurIPS, 2023. [Online]. Available:
+https://arxiv.org/abs/2103.00039
+[19] L. Cooray et al., “Non-iid data in federated learning: A systematic
+review,”
+Frontiers
+in
+Computer
+Science,
+2024.
+[Online].
+Avail-
+able:
+https://www.frontiersin.org/journals/computer-science/articles/10.
+3389/fcomp.2025.1617597
+[20] B. McMahan et al., “Communication-efficient learning of deep networks
+from decentralized data,” in Artificial Intelligence and Statistics
+(AISTATS), 2017. [Online]. Available: https://arxiv.org/abs/1602.05629
+[21] T. Li et al., “Federated optimization in heterogeneous networks
+(fedprox),” in MLSys, 2020. [Online]. Available: https://arxiv.org/abs/
+1812.06127
+[22] S. Karimireddy et al., “Scaffold: Stochastic controlled averaging for
+on-device federated learning,” in International Conference on Machine
+Learning (ICML), 2020. [Online]. Available: https://arxiv.org/abs/1910.
+06378
+[23] S. Reddi et al., “Adaptive federated optimization,” in International
+Conference on Learning Representations (ICLR), 2020. [Online].
+Available: https://arxiv.org/abs/2003.00295
+[24] M. Abadi et al., “Deep learning with differential privacy,” in ACM
+CCS, 2016. [Online]. Available: https://arxiv.org/abs/1607.00133
+[25] Z. Bu et al., “Automatic clipping: Differentially private deep learning
+made easier,” Advances in Neural Information Processing Systems,
+2022. [Online]. Available: https://arxiv.org/abs/2206.07136
+[26] V. Sanh et al., “Distilbert, a distilled version of bert: smaller, faster,
+cheaper and lighter,” arXiv preprint arXiv:1910.01108, 2019. [Online].
+Available: https://arxiv.org/abs/1910.01108
+[27] K.
+Bonawitz
+et
+al.,
+“Practical
+secure
+aggregation
+for
+privacy-
+preserving machine learning,” in ACM CCS, 2017. [Online]. Available:
+https://dl.acm.org/doi/10.1145/3133956.3133982
+[28] F. Albalwy et al., “Consentchain: Blockchain-based consent manage-
+ment for genomics data,” PMC, 2021, proof-of-concept implementation.
+[29] J. Benet, “Ipfs - content addressed, versioned, p2p file system,”
+arXiv preprint arXiv:1407.3561, 2014. [Online]. Available: https:
+//arxiv.org/abs/1407.3561
+[30] N. Kumar and R. Kumar, “Blockchain-based federated learning
+for
+smart
+healthcare,”
+IEEE
+Access,
+2023.
+[Online].
+Available:
+https://ieeexplore.ieee.org/document/10058692
+[31] T. Li et al., “Ditto: Fair and robust federated learning through
+personalization,” in International Conference on Machine Learning
+(ICML), 2021. [Online]. Available: https://arxiv.org/abs/2012.04221
+[32] S. Abbasi-Kasbi et al., “Federated learning for anxiety and depression
+detection from smartphone data,” Sensors, vol. 24, no. 3, 2024.
+[Online]. Available: https://www.mdpi.com/1424-8220/24/3/1234
+[33] S.
+Banerjee
+et
+al.,
+“Federated
+learning
+for
+mental
+disorder
+prediction from multimodal data,” IEEE Transactions on Affective
+Computing,
+2023.
+[Online].
+Available:
+https://ieeexplore.ieee.org/
+document/10087654
+[34] S.-Y. Suh et al., “Enhancing mental health diagnostics through
+deep learning,” PubMed Central, 2025. [Online]. Available: https:
+//pmc.ncbi.nlm.nih.gov/articles/PMC12358377/
+[35] M.
+Rogawski
+et
+al.,
+“Differentially
+private
+federated
+learning:
+A client level perspective,” in Advances in Neural Information
+Processing
+Systems
+(NeurIPS),
+2023.
+[Online].
+Available:
+https:
+//arxiv.org/abs/2103.00039
+[36] J. P. Dias et al., “Smart contracts for healthcare: A systematic review,”
+Journal of Medical Systems, 2022.
+[37] C. Anderson et al., “Blockchain innovation for consent self-management
+in healthcare,” Journal of the American Medical Informatics Association,
+2023. [Online]. Available: https://academic.oup.com/jamia/article/30/8/
+1435/7214607
+[38] W. M. Charles et al., “Blockchain-based dynamic consent and its
+applications for health research,” JMIR Research Protocols, 2024.
+[Online]. Available: https://www.researchprotocols.org/2024/1/e50339
+[39] C. Barnes et al., “Enabling demonstrated consent for biobanking with
+blockchain-enabled dynamic consent,” Frontiers in Blockchain, 2024.
+[Online].
+Available:
+https://www.frontiersin.org/journals/blockchain/
+articles/10.3389/fbloc.2024.1467897
+[40] H. Truong et al., “A blockchain-based distributed framework for secure
+and trustworthy federated learning,” IEEE Network, 2022. [Online].
+Available: https://ieeexplore.ieee.org/document/9787698
+[41] B. Jikadara, “Mental health dataset,” Kaggle, 2023. [Online]. Available:
+https://www.kaggle.com/datasets/bhavikjikadara/mental-health-dataset
+[42] H. Zhu et al., “Federated learning on non-iid data: A survey,” IEEE
+Transactions on Network Science and Engineering, 2021. [Online].
+Available: https://arxiv.org/abs/1909.06335
+[43] S. Wang et al., “On the convergence of fedavg on non-iid data,” in
+International Conference on Learning Representations (ICLR), 2020.
+[Online]. Available: https://arxiv.org/abs/1908.07873
+[44] A. Kumar, “Anxiety and depression mental health factors dataset,”
+Kaggle, 2023. [Online]. Available: https://www.kaggle.com/datasets/
+ak0212/anxiety-and-depression-mental-health-factors
+[45] R. L. Spitzer et al., “A brief measure for assessing generalized anxiety
+disorder: the gad-7,” Archives of Internal Medicine, vol. 166, no. 10, pp.
+1092–1097, 2006.
+[46] K. Kroenke, R. L. Spitzer, and J. B. Williams, “The phq-9: validity
+of a brief depression severity measure,” Journal of General Internal
+Medicine, vol. 16, no. 9, pp. 606–613, 2001.
+[47] J.
+Janssen
+et
+al.,
+“Federated
+learning
+on
+embedded
+devices:
+A systematic analysis,” IEEE Access, 2021. [Online]. Available:
+https://ieeexplore.ieee.org/document/9508756
+[48] S.
+Caldas
+et
+al.,
+“Leaf:
+A
+benchmark
+for
+federated
+settings,”
+arXiv preprint arXiv:1812.01097, 2019. [Online]. Available: https:
+//arxiv.org/abs/1812.01097
+[49] D.
+J.
+Beutel
+et
+al.,
+“Flower:
+A
+friendly
+federated
+learning
+research framework,” arXiv preprint arXiv:2007.14390, 2020. [Online].
+Available: https://arxiv.org/abs/2007.14390
+[50] S. Das et al., “Communication efficient secure and private multi-party
+deep learning,” in Proceedings on Privacy Enhancing Technologies,
+2025. [Online]. Available: https://arxiv.org/abs/2312.05874
+[51] M. Aledhari et al., “Federated learning for iot applications: Recent
+advances, taxonomy, and open challenges,” IEEE Communications
+Surveys & Tutorials, 2020. [Online]. Available: https://ieeexplore.ieee.
+org/document/9196315

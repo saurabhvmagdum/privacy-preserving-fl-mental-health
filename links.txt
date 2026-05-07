@@ -1,0 +1,6 @@
+Sepolia Etherscan URLs for your contracts:
+
+ConsentRegistry: https://sepolia.etherscan.io/address/0x3b2903be33db235e954c129fe787b9fc68bbdffd
+AuditLogger: https://sepolia.etherscan.io/address/0x40a194f1a5bd934e76db64d29217f82ff73febb3
+ModelProvenance: https://sepolia.etherscan.io/address/0xb2904ae47d9e1b76e2cc57d2daf74505b298be94
+(Note: The deployer address used for these contracts was 0xaaba74f2be48db6e318ec1314549e1737f501ed0)

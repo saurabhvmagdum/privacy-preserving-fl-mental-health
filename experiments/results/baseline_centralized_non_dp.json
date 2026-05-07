@@ -1,0 +1,35 @@
+{
+  "experiment": "centralized_non_dp_baseline",
+  "accuracy_mean": 0.9996579637441568,
+  "accuracy_std": 0.00026264055855539667,
+  "f1_macro_mean": 0.9997328421626995,
+  "f1_macro_std": 0.00019363124575366106,
+  "seeds": [
+    42,
+    123,
+    456
+  ],
+  "per_seed": [
+    {
+      "test_accuracy": 1.0,
+      "test_f1_macro": 1.0,
+      "epochs_trained": 3,
+      "seed": 42,
+      "time_s": 5768.2
+    },
+    {
+      "test_accuracy": 0.9993615323224262,
+      "test_f1_macro": 0.9995472093635515,
+      "epochs_trained": 3,
+      "seed": 123,
+      "time_s": 5742.7
+    },
+    {
+      "test_accuracy": 0.9996123589100445,
+      "test_f1_macro": 0.9996513171245472,
+      "epochs_trained": 3,
+      "seed": 456,
+      "time_s": 5730.5
+    }
+  ]
+}

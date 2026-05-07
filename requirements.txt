@@ -1,0 +1,42 @@
+# Core ML
+torch>=2.0.0
+torchvision>=0.15.0
+transformers>=4.30.0
+safetensors>=0.3.0
+
+# Federated Learning
+flwr[simulation]>=1.5.0
+
+# Differential Privacy
+opacus>=1.4.0
+
+# Data
+pandas>=2.0.0
+numpy>=1.24.0
+scikit-learn>=1.3.0
+datasets>=2.14.0
+
+# Blockchain
+web3>=6.0.0
+ipfshttpclient>=0.8.0
+py-solc-x>=2.0.0
+
+# Visualization & Dashboard
+streamlit>=1.28.0
+plotly>=5.18.0
+matplotlib>=3.7.0
+seaborn>=0.12.0
+
+# Utilities
+pyyaml>=6.0.0
+tqdm>=4.65.0
+tensorboard>=2.14.0
+python-dotenv>=1.0.0
+
+# Cryptography (SecAgg)
+cryptography>=41.0.0
+pycryptodome>=3.19.0
+
+# Testing
+pytest>=7.4.0
+pytest-cov>=4.1.0
